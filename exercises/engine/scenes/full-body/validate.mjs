@@ -71,7 +71,7 @@ export function validateFullBodyFrame(frame, tag) {
     const uLen = Math.hypot(arm.elbow[0] - arm.shoulder[0], arm.elbow[1] - arm.shoulder[1]);
     const fLen = Math.hypot(arm.wrist[0] - arm.elbow[0], arm.wrist[1] - arm.elbow[1]);
     const uMin = arm.foreshortened ? 38 : ANATOMY.upperArmMin;
-    const fMin = arm.foreshortened ? 40 : ANATOMY.forearmMin;
+    const fMin = arm.towardViewer ? 18 : arm.foreshortened ? 40 : ANATOMY.forearmMin;
     if (uLen < uMin || uLen > ANATOMY.upperArmMax) {
       throw new Error(`${tag}: ${key} upper-arm length (${uLen.toFixed(1)}px) out of canonical bounds [${uMin}, ${ANATOMY.upperArmMax}]`);
     }
@@ -80,8 +80,9 @@ export function validateFullBodyFrame(frame, tag) {
     }
     const shAnchor = key === 'armL' ? anchors.shoulderL : anchors.shoulderR;
     const shDist = Math.hypot(arm.shoulder[0] - shAnchor[0], arm.shoulder[1] - shAnchor[1]);
-    if (shDist > 22) {
-      throw new Error(`${tag}: ${key}.shoulder is ${shDist.toFixed(1)}px detached from torso shoulder anchor (max 22px)`);
+    // Rule: the arm must grow out of the canonical shoulder socket. 22px let arms float off the deltoid.
+    if (shDist > ANATOMY.shoulderAttachMax) {
+      throw new Error(`${tag}: ${key}.shoulder is ${shDist.toFixed(1)}px detached from torso shoulder anchor (max ${ANATOMY.shoulderAttachMax}px)`);
     }
   }
   for (const key of ['legL', 'legR']) {
@@ -109,8 +110,8 @@ export function validateFullBodyFrame(frame, tag) {
     }
     const hipAnchor = key === 'legL' ? anchors.hipL : anchors.hipR;
     const hipDist = Math.hypot(leg.hip[0] - hipAnchor[0], leg.hip[1] - hipAnchor[1]);
-    if (hipDist > 20) {
-      throw new Error(`${tag}: ${key}.hip is ${hipDist.toFixed(1)}px detached from torso hip anchor (max 20px)`);
+    if (hipDist > ANATOMY.hipAttachMax) {
+      throw new Error(`${tag}: ${key}.hip is ${hipDist.toFixed(1)}px detached from torso hip anchor (max ${ANATOMY.hipAttachMax}px)`);
     }
   }
 

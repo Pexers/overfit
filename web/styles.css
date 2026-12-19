@@ -84,7 +84,11 @@ html { scrollbar-gutter: stable; }
 html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--text); }
 html:has(dialog[open]), body:has(dialog[open]) { overflow: hidden; overscroll-behavior: none; }
 body { display: flex; flex-direction: column; min-height: 100dvh; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; touch-action: manipulation; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 a { color: var(--slate); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 h1, h2, h3, p { margin: 0; }
 [hidden] { display: none !important; }
@@ -234,8 +238,8 @@ h1, h2, h3, p { margin: 0; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: transparent;
@@ -245,8 +249,8 @@ h1, h2, h3, p { margin: 0; }
   transition: background 0.14s, color 0.14s, border-color 0.14s;
 }
 .icon-btn.compact {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
 }
 .icon-btn.compact .icon {
   width: 16px;
@@ -667,18 +671,17 @@ button.weight-chip:hover:not(:disabled) {
   gap: 8px;
   padding: 5px 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg);
+  border: 0;
+  background: var(--bg-subtle);
   color: var(--text);
   font-size: 0.86rem;
   line-height: 1.25;
 }
 button.ex-pill {
   cursor: pointer;
-  transition: border-color 0.14s, background 0.14s;
+  transition: background 0.14s;
 }
 button.ex-pill:hover {
-  border-color: var(--border-strong);
   background: var(--surface-hover);
 }
 .ex-pill-name { font-weight: 600; }
@@ -761,15 +764,17 @@ button.ex-pill-more:hover {
   grid-template-rows: auto 1fr auto;
   column-gap: 12px;
   row-gap: 8px;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg);
+  padding: 12px 2px;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
 }
 .ex-row.dragging {
   position: relative;
   z-index: 5;
-  border-color: var(--accent);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
   background: var(--surface);
   box-shadow: var(--shadow);
   cursor: grabbing;
@@ -889,13 +894,34 @@ button.ex-pill-more:hover {
 }
 .num-field input:focus { outline: none; }
 
-/* Active Workout (Start Mode — Single Exercise Step Flow) */
+/* Active Workout (Start Mode — Full-Screen, Borderless, No-Scroll Step Flow) */
+body.is-training {
+  height: 100dvh;
+  overflow: hidden;
+}
+body.is-training .bar,
+body.is-training .foot {
+  display: none;
+}
+body.is-training .shell {
+  height: 100dvh;
+  max-width: 720px;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  gap: 8px;
+  overflow: hidden;
+}
+/* Short viewports (landscape phones, large font scale): never trap controls off-screen. */
+@media (max-height: 560px) {
+  body.is-training, body.is-training .shell { height: auto; min-height: 100dvh; overflow-y: auto; }
+}
+
 .train-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 .train-top-left {
   display: flex;
@@ -906,14 +932,18 @@ button.ex-pill-more:hover {
 .train-top-left .lock-ic { color: var(--accent); flex-shrink: 0; }
 .train-workout-title {
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 1rem;
   letter-spacing: -0.015em;
   color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .train-top-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .timer-toggle {
@@ -921,28 +951,27 @@ button.ex-pill-more:hover {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 34px;
-  min-width: 34px;
-  padding: 6px 8px;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 5px 8px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 0;
+  background: var(--bg-subtle);
   color: var(--muted);
   cursor: pointer;
-  transition: border-color 0.14s, background 0.14s, color 0.14s;
+  transition: background 0.14s, color 0.14s;
 }
 .timer-toggle:hover {
-  border-color: var(--border-strong);
+  background: var(--surface-hover);
   color: var(--text);
 }
 .timer-toggle.open {
-  padding: 6px 12px;
-  border-color: var(--accent-border);
+  padding: 5px 11px;
   background: var(--accent-soft);
   color: var(--accent);
 }
 .timer-value {
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -950,7 +979,8 @@ button.ex-pill-more:hover {
 .train-progress {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 .train-segments {
   display: flex;
@@ -959,7 +989,7 @@ button.ex-pill-more:hover {
 }
 .train-seg {
   flex: 1;
-  height: 6px;
+  height: 5px;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -985,7 +1015,7 @@ button.ex-pill-more:hover {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -999,15 +1029,19 @@ button.ex-pill-more:hover {
   to { opacity: 1; transform: translateX(0); }
 }
 
+/* Borderless full-height exercise stage — no outer box, fits in viewport without scrolling */
 .train-stage {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px;
-  box-shadow: var(--shadow);
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 10px;
+  padding: 2px 0 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
 }
 .train-stage.slide-next { animation: trainSlideNext 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 .train-stage.slide-prev { animation: trainSlidePrev 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -1021,27 +1055,29 @@ button.ex-pill-more:hover {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 6px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 .train-ex-name {
-  font-size: 1.4rem;
+  font-size: clamp(1.15rem, 2.6vw, 1.38rem);
   font-weight: 800;
   letter-spacing: -0.025em;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .train-frames {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  max-width: 400px;
+  max-width: min(360px, 46vh);
   margin-inline: auto;
+  flex-shrink: 0;
 }
 .train-frame {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1051,34 +1087,39 @@ button.ex-pill-more:hover {
 .train-frame img {
   width: 100%;
   height: auto;
+  max-height: clamp(96px, 21vh, 172px);
   aspect-ratio: 1 / 1;
   object-fit: contain;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
   background: var(--art-bg);
   display: block;
-  transition: border-color 0.14s;
+  margin-inline: auto;
+  transition: opacity 0.14s;
 }
-.train-frame:hover img { border-color: var(--border-strong); }
+.train-frame:hover img { opacity: 0.92; }
 .train-frame-caption {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--muted);
 }
 
 .train-sets {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+  overflow: hidden;
 }
 .train-sets-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
 }
 .train-sets-title {
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1087,13 +1128,18 @@ button.ex-pill-more:hover {
 .train-set-list {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .train-set-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 4px;
+  padding: 7px 2px;
   border-top: 1px solid var(--border);
+  flex-shrink: 0;
 }
 .train-set-row .weight-chip { min-width: 92px; }
 .set-row-actions {
@@ -1103,12 +1149,12 @@ button.ex-pill-more:hover {
   gap: 4px;
 }
 .set-del-btn {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
 }
 .set-del-btn .icon {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 .train-set-row.skipped .set-index,
 .train-set-row.skipped .weight-chip,
@@ -1138,20 +1184,20 @@ button.ex-pill-more:hover {
 .reps-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 4px;
+  gap: 2px;
+  padding: 2px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg);
+  border: 0;
+  background: var(--bg-subtle);
 }
 .step-btn {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--text);
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -1197,22 +1243,20 @@ button.ex-pill-more:hover {
   gap: 5px;
   padding: 6px 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 0;
   background: transparent;
   color: var(--muted);
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
-  transition: border-color 0.14s, background 0.14s, color 0.14s;
+  transition: background 0.14s, color 0.14s;
 }
 .skip-btn .icon { width: 14px; height: 14px; }
 .skip-btn:hover {
-  border-color: var(--border-strong);
   background: var(--bg-subtle);
   color: var(--text);
 }
 .skip-btn.is-skipped {
-  border-color: var(--border-strong);
   background: var(--bg-subtle);
   color: var(--text);
   opacity: 1;
@@ -1222,13 +1266,14 @@ button.ex-pill-more:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding-top: 20px;
+  gap: 6px;
+  padding-top: 10px;
   border-top: 1px solid var(--border);
+  flex-shrink: 0;
 }
 .complete-check-btn {
-  width: 72px;
-  height: 72px;
+  width: 58px;
+  height: 58px;
   border-radius: 999px;
   border: 0;
   background: var(--accent);
@@ -1248,8 +1293,8 @@ button.ex-pill-more:hover {
   transform: scale(0.96);
 }
 .complete-check-icon {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.6;
@@ -1257,7 +1302,7 @@ button.ex-pill-more:hover {
   stroke-linejoin: round;
 }
 .complete-check-caption {
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--text);
 }
@@ -1568,18 +1613,29 @@ dialog.dialog.fixed-h form {
   flex-shrink: 0;
 }
 
-/* Exercise Picker Search & Grid */
+/* Full-Page Exercise Picker View */
+.picker-page-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.picker-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 .picker-search {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px;
-  min-height: 40px;
+  padding: 0 12px;
+  min-height: 42px;
+  flex: 1 1 220px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--bg);
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--muted);
-  flex-shrink: 0;
   transition: border-color 0.14s;
 }
 .picker-search:focus-within {
@@ -1603,51 +1659,89 @@ dialog.dialog.fixed-h form {
 }
 .picker-search input:focus { outline: none; }
 .picker-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.picker-cat-select {
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.picker-cat-select:focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent-soft);
+}
 .picker-empty {
   grid-column: 1 / -1;
-  padding: 40px 16px;
+  padding: 48px 16px;
   text-align: center;
   color: var(--muted);
   font-size: 0.92rem;
 }
-#picker-cats { flex-shrink: 0; }
 .picker-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: max-content;
-  gap: 10px;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+  gap: 12px;
   align-content: start;
-  overscroll-behavior: contain;
-  padding-right: 2px;
+}
+.picker-cat-divider {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.picker-cat-divider:first-child {
+  margin-top: 0;
+}
+.picker-cat-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.picker-cat-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
 }
 .picker-card {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px;
+  padding: 10px;
   border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg);
+  border: 0;
+  background: var(--surface);
+  box-shadow: var(--shadow);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.14s, background 0.14s;
+  transition: background 0.14s, transform 0.14s, box-shadow 0.14s;
 }
-.picker-card:hover { border-color: var(--accent); background: var(--surface-hover); }
+.picker-card:hover {
+  background: var(--surface-hover);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
 .picker-card-grouped {
   padding: 0;
   gap: 0;
   overflow: clip;
   cursor: default;
 }
-.picker-card-grouped:hover { border-color: var(--accent); background: var(--bg); }
+.picker-card-grouped:hover {
+  background: var(--surface);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
 .picker-card-select {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px;
+  padding: 10px;
   flex: 1;
   width: 100%;
   border: 0;
@@ -2001,9 +2095,9 @@ dialog.dialog.fixed-h form {
   .ex-row .ex-name { font-size: 0.92rem; line-height: 1.2; }
   .ex-row .edit-controls { grid-column: 1 / -1; grid-row: 2; align-self: center; }
   .ex-row .ex-foot { grid-column: 1 / -1; grid-row: 3; align-self: center; }
-  .train-stage { padding: 14px; gap: 14px; }
+  .train-stage { padding: 0; gap: 8px; }
   .train-frames { gap: 8px; }
-  .train-set-row { gap: 8px; padding: 8px 0; }
+  .train-set-row { gap: 8px; padding: 6px 0; }
   .train-set-row .weight-chip,
   .train-set-row .set-equip { min-width: 82px; }
   .skip-btn { padding: 6px 8px; font-size: 0.76rem; }

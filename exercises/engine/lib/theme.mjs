@@ -20,6 +20,11 @@ export const STROKE = 2.15;
  * leg, and foot matches across the entire catalog and across both movement frames.
  */
 export const ANATOMY = {
+  // Max distance between a limb root and its canonical torso anchor (shoulder socket / hip joint).
+  shoulderAttachMax: 12,
+  hipAttachMax: 8,
+  // Uniform multiplier for every hand shape (fist, bar grip, neutral, open, flat). 1.0 read as child-sized.
+  handScale: 1.3,
   headScale: 0.96,
   headScaleTol: 0.01,
   neckLen: 28,

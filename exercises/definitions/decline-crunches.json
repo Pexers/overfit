@@ -1,6 +1,6 @@
 {
   "id": "decline-crunches",
-  "name": "Decline Crunches",
+  "name": "Decline Bench Crunch",
   "category": "core",
   "equipment": "Decline Bench",
   "weighted": false,
@@ -8,18 +8,43 @@
     {
       "label": "Lower",
       "figure": {
-        "head": [125, 396, 0.96, -112, "side", 1],
-        "neck": [151, 384],
+        "head": [
+          125,
+          396,
+          0.96,
+          -112,
+          "side",
+          1
+        ],
+        "neck": [
+          151,
+          384
+        ],
         "torso": {
           "canonical": "side",
-          "neck": [151, 384],
-          "hip": [259, 340],
+          "neck": [
+            151,
+            384
+          ],
+          "hip": [
+            259,
+            340
+          ],
           "facing": 1
         },
         "armR": {
-          "shoulder": [169, 368],
-          "elbow": [180, 330],
-          "wrist": [139, 386],
+          "shoulder": [
+            169,
+            368
+          ],
+          "elbow": [
+            180,
+            330
+          ],
+          "wrist": [
+            139,
+            386
+          ],
           "upperW": 10,
           "lowerW": 7.5,
           "bicepsSide": 1,
@@ -29,9 +54,18 @@
           "foreshortened": true
         },
         "armL": {
-          "shoulder": [165, 372],
-          "elbow": [176, 334],
-          "wrist": [135, 390],
+          "shoulder": [
+            165,
+            372
+          ],
+          "elbow": [
+            176,
+            334
+          ],
+          "wrist": [
+            135,
+            390
+          ],
           "upperW": 10.6,
           "lowerW": 8,
           "bicepsSide": 1,
@@ -41,20 +75,44 @@
           "foreshortened": true
         },
         "legR": {
-          "hip": [255, 336],
-          "knee": [335, 303],
-          "ankle": [363, 382],
-          "foot": [391, 390],
+          "hip": [
+            255,
+            336
+          ],
+          "knee": [
+            335,
+            303
+          ],
+          "ankle": [
+            363,
+            382
+          ],
+          "foot": [
+            391,
+            390
+          ],
           "shoeMode": "floating",
           "thighW": 16,
           "calfW": 10.2,
           "frontSide": -1
         },
         "legL": {
-          "hip": [259, 340],
-          "knee": [339, 307],
-          "ankle": [367, 386],
-          "foot": [395, 394],
+          "hip": [
+            259,
+            340
+          ],
+          "knee": [
+            339,
+            307
+          ],
+          "ankle": [
+            367,
+            386
+          ],
+          "foot": [
+            395,
+            394
+          ],
           "shoeMode": "floating",
           "thighW": 16.8,
           "calfW": 10.8,
@@ -62,41 +120,142 @@
         }
       },
       "equipment": [
-        { "type": "floor", "layer": "behind", "y": 456 },
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
         {
           "type": "inclineBench",
           "style": "declineAb",
           "layer": "behind",
           "thickness": 18,
-          "spine": [[104, 449.5], [324, 360]],
-          "backrest": [[110, 434], [316, 350]],
-          "hinge": [[318, 362], [338, 362]],
-          "frontPost": [[330, 334], [370, 449.5]],
-          "legHolder": { "stem": [[348, 386], [386, 382]] },
-          "rollerPads": [[330, 334, 11], [386, 382, 11]],
+          "spine": [
+            [
+              104,
+              449.5
+            ],
+            [
+              324,
+              360
+            ]
+          ],
+          "backrest": [
+            [
+              110,
+              434
+            ],
+            [
+              316,
+              350
+            ]
+          ],
+          "hinge": [
+            [
+              318,
+              362
+            ],
+            [
+              338,
+              362
+            ]
+          ],
+          "frontPost": [
+            [
+              330,
+              334
+            ],
+            [
+              370,
+              449.5
+            ]
+          ],
+          "legHolder": {
+            "stem": [
+              [
+                348,
+                386
+              ],
+              [
+                386,
+                382
+              ]
+            ]
+          },
+          "rollerPads": [
+            [
+              330,
+              334,
+              11
+            ],
+            [
+              386,
+              382,
+              11
+            ]
+          ],
           "floorY": 456
         }
       ],
       "arrows": [
-        { "type": "arc", "from": [116, 324], "control": [128, 254], "to": [188, 212] }
+        {
+          "type": "arc",
+          "from": [
+            116,
+            324
+          ],
+          "control": [
+            128,
+            254
+          ],
+          "to": [
+            188,
+            212
+          ]
+        }
       ]
     },
     {
       "label": "Crunch",
       "figure": {
-        "head": [175, 220, 0.96, -20, "side", 1],
-        "neck": [185, 248],
+        "head": [
+          175,
+          220,
+          0.96,
+          -20,
+          "side",
+          1
+        ],
+        "neck": [
+          185,
+          248
+        ],
         "torso": {
           "canonical": "side",
-          "neck": [185, 248],
-          "hip": [259, 340],
+          "neck": [
+            185,
+            248
+          ],
+          "hip": [
+            259,
+            340
+          ],
           "facing": 1,
           "spineBend": -9
         },
         "armR": {
-          "shoulder": [199, 254],
-          "elbow": [239, 248],
-          "wrist": [177, 220],
+          "shoulder": [
+            199,
+            254
+          ],
+          "elbow": [
+            239,
+            248
+          ],
+          "wrist": [
+            177,
+            220
+          ],
           "upperW": 10,
           "lowerW": 7.5,
           "bicepsSide": -1,
@@ -106,9 +265,18 @@
           "foreshortened": true
         },
         "armL": {
-          "shoulder": [195, 258],
-          "elbow": [235, 252],
-          "wrist": [173, 224],
+          "shoulder": [
+            195,
+            258
+          ],
+          "elbow": [
+            235,
+            252
+          ],
+          "wrist": [
+            173,
+            224
+          ],
           "upperW": 10.6,
           "lowerW": 8,
           "bicepsSide": -1,
@@ -118,20 +286,44 @@
           "foreshortened": true
         },
         "legR": {
-          "hip": [255, 336],
-          "knee": [335, 303],
-          "ankle": [363, 382],
-          "foot": [391, 390],
+          "hip": [
+            255,
+            336
+          ],
+          "knee": [
+            335,
+            303
+          ],
+          "ankle": [
+            363,
+            382
+          ],
+          "foot": [
+            391,
+            390
+          ],
           "shoeMode": "floating",
           "thighW": 16,
           "calfW": 10.2,
           "frontSide": -1
         },
         "legL": {
-          "hip": [259, 340],
-          "knee": [339, 307],
-          "ankle": [367, 386],
-          "foot": [395, 394],
+          "hip": [
+            259,
+            340
+          ],
+          "knee": [
+            339,
+            307
+          ],
+          "ankle": [
+            367,
+            386
+          ],
+          "foot": [
+            395,
+            394
+          ],
           "shoeMode": "floating",
           "thighW": 16.8,
           "calfW": 10.8,
@@ -139,23 +331,100 @@
         }
       },
       "equipment": [
-        { "type": "floor", "layer": "behind", "y": 456 },
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
         {
           "type": "inclineBench",
           "style": "declineAb",
           "layer": "behind",
           "thickness": 18,
-          "spine": [[104, 449.5], [324, 360]],
-          "backrest": [[110, 434], [316, 350]],
-          "hinge": [[318, 362], [338, 362]],
-          "frontPost": [[330, 334], [370, 449.5]],
-          "legHolder": { "stem": [[348, 386], [386, 382]] },
-          "rollerPads": [[330, 334, 11], [386, 382, 11]],
+          "spine": [
+            [
+              104,
+              449.5
+            ],
+            [
+              324,
+              360
+            ]
+          ],
+          "backrest": [
+            [
+              110,
+              434
+            ],
+            [
+              316,
+              350
+            ]
+          ],
+          "hinge": [
+            [
+              318,
+              362
+            ],
+            [
+              338,
+              362
+            ]
+          ],
+          "frontPost": [
+            [
+              330,
+              334
+            ],
+            [
+              370,
+              449.5
+            ]
+          ],
+          "legHolder": {
+            "stem": [
+              [
+                348,
+                386
+              ],
+              [
+                386,
+                382
+              ]
+            ]
+          },
+          "rollerPads": [
+            [
+              330,
+              334,
+              11
+            ],
+            [
+              386,
+              382,
+              11
+            ]
+          ],
           "floorY": 456
         }
       ],
       "arrows": [
-        { "type": "arc", "from": [120, 218], "control": [88, 268], "to": [90, 340], "dashed": true }
+        {
+          "type": "arc",
+          "from": [
+            120,
+            218
+          ],
+          "control": [
+            88,
+            268
+          ],
+          "to": [
+            90,
+            340
+          ],
+          "dashed": true
+        }
       ]
     }
   ]

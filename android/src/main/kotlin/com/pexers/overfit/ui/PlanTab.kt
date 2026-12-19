@@ -431,11 +431,6 @@ private fun WorkoutTemplateCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (!isNewDraft) {
-                            IconButton(onClick = onDeleteWorkout) {
-                                Icon(painterResource(R.drawable.ic_delete), contentDescription = "Delete workout", tint = MaterialTheme.colorScheme.error)
-                            }
-                        }
                         TextButton(
                             onClick = onDiscardEdit,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
@@ -461,29 +456,32 @@ private fun WorkoutTemplateCard(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                // Weekday assignment toggles
+                // Weekday assignment toggles — all 7 days fit on screen without clipping
                 Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     for (d in DAYS) {
                         val on = d.id in assignedDays
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
-                            border = BorderStroke(
-                                1.dp,
-                                if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                            ),
-                            modifier = Modifier.clickable { onToggleDay(d.id) },
+                            color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onToggleDay(d.id) },
                         ) {
-                            Text(
-                                text = d.shortLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = d.shortLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -696,12 +694,12 @@ private fun WorkoutTemplateCard(
                                             } else {
                                                 Spacer(Modifier.weight(1f))
                                             }
-                                            IconButton(onClick = { onRemoveExercise(item.id) }, modifier = Modifier.size(32.dp)) {
+                                            IconButton(onClick = { onRemoveExercise(item.id) }, modifier = Modifier.size(48.dp)) {
                                                 Icon(
                                                     painterResource(R.drawable.ic_delete),
                                                     contentDescription = "Remove",
                                                     tint = MaterialTheme.colorScheme.error,
-                                                    modifier = Modifier.size(16.dp),
+                                                    modifier = Modifier.size(18.dp),
                                                 )
                                             }
                                         }
@@ -717,6 +715,29 @@ private fun WorkoutTemplateCard(
                     Spacer(Modifier.size(6.dp))
                     Text("Add exercise")
                 }
+
+                if (!isNewDraft) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(
+                            onClick = onDeleteWorkout,
+                            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error,
+                            ),
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_delete),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.size(6.dp))
+                            Text("Delete workout")
+                        }
+                    }
+                }
             }
         }
     }
@@ -730,29 +751,40 @@ private fun StepperPill(
     onInc: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            modifier = Modifier.padding(start = 8.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                text = "−",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable(onClick = onDec).padding(horizontal = 4.dp),
-            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(width = 36.dp, height = 36.dp)
+                    .clickable(onClick = onDec),
+            ) {
+                Text(
+                    text = "−",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
             Text("$value", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Text(
-                text = "+",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable(onClick = onInc).padding(horizontal = 4.dp),
-            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(width = 36.dp, height = 36.dp)
+                    .clickable(onClick = onInc),
+            ) {
+                Text(
+                    text = "+",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
     }
 }

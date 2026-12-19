@@ -33,7 +33,7 @@ test('web app: every core import exists, offline shell files exist, and all 2-fr
   assert.match(html, /id="drive-sync-value"/);
 
   const catalog = core.exercises();
-  assert.equal(catalog.length, 27);
+  assert.equal(catalog.length, 26);
   assert.equal(core.imagesPerExercise(), 2);
   const bodyweightIds = catalog.filter((ex) => !ex.weighted).map((ex) => ex.id).sort();
   assert.deepEqual(bodyweightIds, ['close-grip-push-up', 'decline-crunches', 'pistol-squats', 'side-hip-raise']);
@@ -45,7 +45,7 @@ test('web app: every core import exists, offline shell files exist, and all 2-fr
 
   // Dumbbell Bench Press angles are 4 standalone exercises grouped via group/groupOrder (no numeric degree values).
   const dbGroups = core.findExerciseGroups('', 'all');
-  assert.equal(dbGroups.length, 24);
+  assert.equal(dbGroups.length, 23);
   const dbGroup = dbGroups.find((g) => g.id === 'dumbbell-bench-press');
   assert.ok(dbGroup, 'dumbbell-bench-press picker group must exist');
   assert.deepEqual(dbGroup.exercises.map((e) => e.id), [
@@ -64,15 +64,15 @@ test('web app: every core import exists, offline shell files exist, and all 2-fr
     assert.doesNotMatch(ex.name, /\d|°/, `${ex.id} name must not contain numeric degree values`);
   }
 
-  // Search works across names, equipment, group names, and category filtering while preserving grouping.
+  // Search matches exercise names, group names, and category labels (never equipment) while preserving grouping.
   const inclineGroups = core.findExerciseGroups('incline', 'chest');
   assert.equal(inclineGroups.length, 1);
   assert.equal(inclineGroups[0].exercises.length, 3);
   const highInclineGroups = core.findExerciseGroups('high incline', 'all');
   assert.equal(highInclineGroups.length, 1);
   assert.deepEqual(highInclineGroups[0].exercises.map((e) => e.id), ['high-incline-dumbbell-bench-press']);
-  assert.ok(core.findExercises('flat bench', 'chest').some((ex) => ex.id === 'bench-press'));
-  assert.equal(core.findExercises('flat bench', 'legs').length, 0);
+  assert.ok(!core.findExercises('plates', 'all').length);
+  assert.equal(core.findExercises('cable', 'all').length, 0);
   assert.equal(core.findExerciseGroups('nonexistent-xyz', 'all').length, 0);
 
   let totalFrames = 0;
@@ -87,7 +87,7 @@ test('web app: every core import exists, offline shell files exist, and all 2-fr
       assert.ok(statSync(imgUrl).size > 500, `generated image ${frame.file} looks empty`);
     }
   }
-  assert.equal(totalFrames, 54);
+  assert.equal(totalFrames, 52);
 });
 
 test('compiled core v2: reusable workouts, bodyweight Reps PRs, multi-workout days, color presets, tombstones, and JSON backup', () => {

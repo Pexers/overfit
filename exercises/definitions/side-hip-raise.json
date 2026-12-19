@@ -1,6 +1,6 @@
 {
   "id": "side-hip-raise",
-  "name": "Side Hip Raise",
+  "name": "Side Plank Hip Raise",
   "category": "core",
   "equipment": "",
   "weighted": false,
@@ -41,18 +41,19 @@
           ],
           "elbow": [
             134,
-            400
+            378
           ],
           "wrist": [
-            196,
+            140,
             400
           ],
           "upperW": 10.6,
           "lowerW": 8,
           "bicepsSide": 1,
-          "grip": "open",
-          "palmSide": -1,
-          "free": true
+          "grip": "fist",
+          "palmSide": 1,
+          "foreshortened": true,
+          "towardViewer": true
         },
         "armR": {
           "shoulder": [
@@ -178,18 +179,19 @@
           ],
           "elbow": [
             134,
-            400
+            378
           ],
           "wrist": [
-            196,
+            140,
             400
           ],
           "upperW": 10.6,
           "lowerW": 8,
           "bicepsSide": 1,
-          "grip": "open",
-          "palmSide": -1,
-          "free": true
+          "grip": "fist",
+          "palmSide": 1,
+          "foreshortened": true,
+          "towardViewer": true
         },
         "armR": {
           "shoulder": [

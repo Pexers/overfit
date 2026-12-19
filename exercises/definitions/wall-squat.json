@@ -1,6 +1,6 @@
 {
   "id": "wall-squat",
-  "name": "Wall Squat",
+  "name": "Wall Sit",
   "category": "legs",
   "equipment": "Wall / Dumbbell",
   "frames": [
@@ -157,7 +157,7 @@
       ]
     },
     {
-      "label": "Hold 90°",
+      "label": "Hold 90\u00b0",
       "figure": {
         "head": [
           200,

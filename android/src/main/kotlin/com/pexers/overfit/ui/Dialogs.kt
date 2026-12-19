@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -30,7 +32,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +74,7 @@ import com.pexers.overfit.app
 import com.pexers.overfit.core.CATEGORIES
 import com.pexers.overfit.core.DAYS
 import com.pexers.overfit.core.Exercise
+import com.pexers.overfit.core.ExerciseGroup
 import com.pexers.overfit.core.LoggedSet
 import com.pexers.overfit.core.MAX_HISTORY_QUARTERS
 import com.pexers.overfit.core.PlannedExercise
@@ -118,8 +123,7 @@ fun ExercisePreviewList(
             val name = meta?.name ?: item.exerciseId
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.background,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = if (meta != null) Modifier.clickable { onInspectExercise(meta) } else Modifier,
             ) {
                 Row(
@@ -152,7 +156,6 @@ fun ExercisePreviewList(
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = if (onMore != null) Modifier.clickable(onClick = onMore) else Modifier,
             ) {
                 Text(
@@ -299,16 +302,16 @@ fun WeightChip(
     val decoration = if (skipped) TextDecoration.LineThrough else TextDecoration.None
 
     Surface(
-        shape = RoundedCornerShape(if (compact) 6.dp else 8.dp),
+        shape = RoundedCornerShape(if (compact) 6.dp else 10.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = (if (onClick != null) modifier.clickable(onClick = onClick) else modifier)
+        modifier = (if (onClick != null) modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick) else modifier)
             .alpha(if (skipped) 0.58f else 1f),
     ) {
         Row(
             modifier = Modifier.padding(
-                horizontal = if (compact) 6.dp else 8.dp,
-                vertical = if (compact) 3.dp else 6.dp,
+                horizontal = if (compact) 6.dp else 10.dp,
+                vertical = if (compact) 3.dp else 8.dp,
             ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp),
@@ -364,10 +367,8 @@ fun WeekdayStrip(
     val gold = if (dark) OverfitGoldDark else OverfitGoldLight
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (day in DAYS) {
             val isSelected = day.id == selectedDay
@@ -386,36 +387,37 @@ fun WeekdayStrip(
             val border = when {
                 isSelected -> MaterialTheme.colorScheme.primary
                 isToday -> todayBorder
-                else -> MaterialTheme.colorScheme.outlineVariant
+                else -> Color.Transparent
             }
 
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = bg,
-                border = BorderStroke(1.dp, border),
+                border = if (border != Color.Transparent) BorderStroke(1.dp, border) else null,
                 modifier = Modifier
-                    .width(60.dp)
+                    .weight(1f)
                     .clickable(enabled = !locked) { onSelect(day.id) },
             ) {
                 Column(
-                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
                         text = day.shortLabel,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
                         color = fg,
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         if (isToday) {
                             Box(
                                 modifier = Modifier
-                                    .size(5.dp)
+                                    .size(4.dp)
                                     .clip(CircleShape)
                                     .background(if (isSelected) MaterialTheme.colorScheme.onPrimary else gold),
                             )
@@ -423,6 +425,7 @@ fun WeekdayStrip(
                         Text(
                             text = dateLabel,
                             style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
                             color = if (isSelected) fg.copy(alpha = 0.88f) else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -614,197 +617,289 @@ fun ExerciseAssetImage(
 }
 
 @Composable
-fun ExercisePickerDialog(
+fun ExercisePickerScreen(
     onPick: (Exercise) -> Unit,
-    onDismiss: () -> Unit,
+    onBack: () -> Unit,
 ) {
-    var selectedCategory by remember { mutableStateOf("all") }
-    var searchQuery by remember { mutableStateOf("") }
+    var selectedCategory by rememberSaveable { mutableStateOf("all") }
+    var categoryMenuOpen by remember { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var groupIndices by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     val filteredGroups = remember(selectedCategory, searchQuery) {
         searchExerciseGroups(searchQuery, selectedCategory)
     }
     val trimmedQuery = searchQuery.trim()
+    val showCategoryDividers = remember(filteredGroups) {
+        filteredGroups.map { it.exercises.first().category }.toSet().size > 1
+    }
+    val currentCategoryLabel = remember(selectedCategory) {
+        if (selectedCategory == "all") "All categories" else categoryLabel(selectedCategory)
+    }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add exercise") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    singleLine = true,
-                    placeholder = { Text("Search exercises, equipment…") },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_search),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                    trailingIcon = if (searchQuery.isNotEmpty()) {
-                        {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_close),
-                                    contentDescription = "Clear search",
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
-                    } else null,
-                    modifier = Modifier.fillMaxWidth(),
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_left),
+                    contentDescription = "Back",
+                    modifier = Modifier.size(22.dp),
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            }
+            Text(
+                text = "Add exercise",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                singleLine = true,
+                placeholder = { Text("Search exercise or category…") },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_search),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = "Clear search",
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                } else null,
+                modifier = Modifier.weight(1f),
+            )
+
+            Box {
+                OutlinedButton(
+                    onClick = { categoryMenuOpen = true },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
                 ) {
-                    FilterChip(
-                        selected = selectedCategory == "all",
-                        onClick = { selectedCategory = "all" },
-                        label = { Text("All") },
+                    Text(currentCategoryLabel, maxLines = 1)
+                }
+                DropdownMenu(
+                    expanded = categoryMenuOpen,
+                    onDismissRequest = { categoryMenuOpen = false },
+                ) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                "All categories",
+                                fontWeight = if (selectedCategory == "all") FontWeight.Bold else FontWeight.Normal,
+                            )
+                        },
+                        onClick = {
+                            selectedCategory = "all"
+                            categoryMenuOpen = false
+                        },
                     )
                     for (cat in CATEGORIES) {
-                        FilterChip(
-                            selected = selectedCategory == cat.id,
-                            onClick = { selectedCategory = cat.id },
-                            label = { Text(cat.label) },
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    cat.label,
+                                    fontWeight = if (selectedCategory == cat.id) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            },
+                            onClick = {
+                                selectedCategory = cat.id
+                                categoryMenuOpen = false
+                            },
                         )
                     }
                 }
-                Box(modifier = Modifier.fillMaxWidth().height(340.dp)) {
-                    if (filteredGroups.isEmpty()) {
-                        Text(
-                            text = if (trimmedQuery.isNotEmpty()) {
-                                "No exercises match \"$trimmedQuery\"."
-                            } else {
-                                "No exercises in this category yet."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.align(Alignment.Center),
-                        )
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxWidth().height(340.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            items(filteredGroups, key = { it.id }) { group ->
-                                val members = group.exercises
-                                val idx = (groupIndices[group.id] ?: 0).coerceIn(0, members.lastIndex)
-                                val current = members[idx]
+            }
+        }
 
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.background,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    modifier = Modifier.fillMaxWidth(),
+        if (filteredGroups.isEmpty()) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = if (trimmedQuery.isNotEmpty()) {
+                        "No exercises match \"$trimmedQuery\"."
+                    } else {
+                        "No exercises in this category yet."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            val groupedByCategory = remember(filteredGroups) {
+                val sections = linkedMapOf<String, MutableList<ExerciseGroup>>()
+                for (g in filteredGroups) {
+                    val cat = g.exercises.first().category
+                    sections.getOrPut(cat) { mutableListOf() }.add(g)
+                }
+                sections.entries.toList()
+            }
+
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                for ((catId, groupsInCat) in groupedByCategory) {
+                    if (showCategoryDividers) {
+                        item(key = "cat_$catId") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp, bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                HorizontalDivider(
+                                    modifier = Modifier.weight(1f),
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                                Text(
+                                    text = categoryLabel(catId).uppercase(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                HorizontalDivider(
+                                    modifier = Modifier.weight(1f),
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                            }
+                        }
+                    }
+
+                    items(groupsInCat, key = { it.id }) { group ->
+                        val members = group.exercises
+                        val idx = (groupIndices[group.id] ?: 0).coerceIn(0, members.lastIndex)
+                        val current = members[idx]
+
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onPick(current) }
+                                        .padding(10.dp),
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    Column {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable { onPick(current) }
-                                                .padding(10.dp),
-                                            verticalAlignment = Alignment.Top,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    if (current.frames.isNotEmpty()) {
+                                        ExerciseAssetImage(
+                                            file = current.frames.first().file,
+                                            contentDescription = current.name,
+                                            modifier = Modifier.size(84.dp),
+                                        )
+                                    }
+                                    if (members.size > 1) {
+                                        // Stack all variations in a single Box so the card keeps the height
+                                        // of its tallest member and the arrow bar never shifts vertically.
+                                        Box(
+                                            modifier = Modifier.weight(1f).heightIn(min = 84.dp),
+                                            contentAlignment = Alignment.TopStart,
                                         ) {
-                                            if (current.frames.isNotEmpty()) {
-                                                ExerciseAssetImage(
-                                                    file = current.frames.first().file,
-                                                    contentDescription = current.name,
-                                                    modifier = Modifier.size(88.dp),
-                                                )
-                                            }
-                                            if (members.size > 1) {
-                                                // Stack all variations in a single Box so the card keeps the height
-                                                // of its tallest member and the arrow bar never shifts vertically.
-                                                Box(
-                                                    modifier = Modifier.weight(1f).heightIn(min = 88.dp),
-                                                    contentAlignment = Alignment.TopStart,
-                                                ) {
-                                                    for ((memberIdx, member) in members.withIndex()) {
-                                                        val isCurrent = memberIdx == idx
-                                                        Column(
-                                                            verticalArrangement = Arrangement.SpaceBetween,
-                                                            modifier = (if (isCurrent) {
-                                                                Modifier.fillMaxWidth()
-                                                            } else {
-                                                                Modifier
-                                                                    .fillMaxWidth()
-                                                                    .alpha(0f)
-                                                                    .clearAndSetSemantics {}
-                                                            }).heightIn(min = 88.dp),
-                                                        ) {
-                                                            Text(
-                                                                member.name,
-                                                                style = MaterialTheme.typography.titleSmall,
-                                                                fontWeight = FontWeight.Bold,
-                                                            )
-                                                            Spacer(Modifier.height(6.dp))
-                                                            ExerciseTaxonomyRow(exercise = member)
-                                                        }
-                                                    }
-                                                }
-                                            } else {
+                                            for ((memberIdx, member) in members.withIndex()) {
+                                                val isCurrent = memberIdx == idx
                                                 Column(
-                                                    modifier = Modifier.weight(1f).heightIn(min = 88.dp),
                                                     verticalArrangement = Arrangement.SpaceBetween,
+                                                    modifier = (if (isCurrent) {
+                                                        Modifier.fillMaxWidth()
+                                                    } else {
+                                                        Modifier
+                                                            .fillMaxWidth()
+                                                            .alpha(0f)
+                                                            .clearAndSetSemantics {}
+                                                    }).heightIn(min = 84.dp),
                                                 ) {
                                                     Text(
-                                                        current.name,
+                                                        member.name,
                                                         style = MaterialTheme.typography.titleSmall,
                                                         fontWeight = FontWeight.Bold,
                                                     )
                                                     Spacer(Modifier.height(6.dp))
-                                                    ExerciseTaxonomyRow(exercise = current)
+                                                    ExerciseTaxonomyRow(exercise = member)
                                                 }
                                             }
                                         }
-                                        if (members.size > 1) {
-                                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                                                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                            ) {
-                                                IconButton(
-                                                    onClick = {
-                                                        val prev = (idx - 1 + members.size) % members.size
-                                                        groupIndices = groupIndices + (group.id to prev)
-                                                    },
-                                                    modifier = Modifier.size(32.dp),
-                                                ) {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.ic_left),
-                                                        contentDescription = "Previous variation",
-                                                        modifier = Modifier.size(16.dp),
-                                                    )
-                                                }
-                                                Text(
-                                                    text = "${idx + 1} / ${members.size}",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                                IconButton(
-                                                    onClick = {
-                                                        val next = (idx + 1) % members.size
-                                                        groupIndices = groupIndices + (group.id to next)
-                                                    },
-                                                    modifier = Modifier.size(32.dp),
-                                                ) {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.ic_right),
-                                                        contentDescription = "Next variation",
-                                                        modifier = Modifier.size(16.dp),
-                                                    )
-                                                }
-                                            }
+                                    } else {
+                                        Column(
+                                            modifier = Modifier.weight(1f).heightIn(min = 84.dp),
+                                            verticalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Text(
+                                                current.name,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                            Spacer(Modifier.height(6.dp))
+                                            ExerciseTaxonomyRow(exercise = current)
+                                        }
+                                    }
+                                }
+                                if (members.size > 1) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        IconButton(
+                                            onClick = {
+                                                val prev = (idx - 1 + members.size) % members.size
+                                                groupIndices = groupIndices + (group.id to prev)
+                                            },
+                                            modifier = Modifier.size(48.dp),
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_left),
+                                                contentDescription = "Previous variation",
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                        Text(
+                                            text = "${idx + 1} / ${members.size}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        IconButton(
+                                            onClick = {
+                                                val next = (idx + 1) % members.size
+                                                groupIndices = groupIndices + (group.id to next)
+                                            },
+                                            modifier = Modifier.size(48.dp),
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_right),
+                                                contentDescription = "Next variation",
+                                                modifier = Modifier.size(18.dp),
+                                            )
                                         }
                                     }
                                 }
@@ -813,11 +908,8 @@ fun ExercisePickerDialog(
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -866,7 +958,7 @@ fun ExerciseInspectorDialog(
 }
 
 @Composable
-fun SettingsDialog(
+fun SettingsScreen(
     darkTheme: Boolean,
     unit: String,
     driveConnected: Boolean,
@@ -877,100 +969,195 @@ fun SettingsDialog(
     onImportBackup: () -> Unit,
     onOpenDrive: () -> Unit,
     onCheckUpdates: () -> Unit,
-    onDismiss: () -> Unit,
+    onBack: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Settings") },
-        text = {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_left),
+                    contentDescription = "Back",
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Text(
+                text = "Settings",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        // Appearance row with Sun / Moon icon pill
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text("Appearance", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    if (darkTheme) "Dark mode" else "Light mode",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text("Appearance", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            if (darkTheme) "Dark mode" else "Light mode",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.background,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            ThemeIconButton(
-                                iconRes = R.drawable.ic_sun,
-                                contentDescription = "Light mode",
-                                selected = !darkTheme,
-                                onClick = { onDarkThemeChange(false) },
-                            )
-                            ThemeIconButton(
-                                iconRes = R.drawable.ic_moon,
-                                contentDescription = "Dark mode",
-                                selected = darkTheme,
-                                onClick = { onDarkThemeChange(true) },
-                            )
-                        }
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Weight unit", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (u in UNITS) {
-                            FilterChip(
-                                selected = unit == u,
-                                onClick = { onUnitChange(u) },
-                                label = { Text(if (u == UNIT_KG) "Kilograms (KG)" else "Pounds (LBS)") },
-                            )
-                        }
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Backup & restore", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        "Export your workouts and history to JSON, or restore a saved backup.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ThemeIconButton(
+                        iconRes = R.drawable.ic_sun,
+                        contentDescription = "Light mode",
+                        selected = !darkTheme,
+                        onClick = { onDarkThemeChange(false) },
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onExportBackup, modifier = Modifier.weight(1f)) { Text("Export JSON") }
-                        OutlinedButton(onClick = onImportBackup, modifier = Modifier.weight(1f)) { Text("Import JSON") }
-                    }
+                    ThemeIconButton(
+                        iconRes = R.drawable.ic_moon,
+                        contentDescription = "Dark mode",
+                        selected = darkTheme,
+                        onClick = { onDarkThemeChange(true) },
+                    )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Google Drive sync", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = onOpenDrive, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (driveConnected) "Manage Drive sync (Connected)" else "Connect Google Drive")
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("App updates", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Installed version: $appVersion", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) {
-                        Text("Check for updates")
+            }
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        // Weight unit row with compact KG / LBS segmented pill
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text("Weight unit", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    if (unit == UNIT_KG) "Kilograms" else "Pounds",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Row(
+                    modifier = Modifier.padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    for (u in UNITS) {
+                        val isSelected = unit == u
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable { onUnitChange(u) }
+                                .padding(horizontal = 14.dp, vertical = 7.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = u.uppercase(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
-        },
-        confirmButton = {
-            Button(onClick = onDismiss) { Text("Done") }
-        },
-    )
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        // Backup & restore
+        SettingsActionRow(
+            title = "Export JSON backup",
+            subtitle = "Save your workouts and 10-year PR history to a file",
+            onClick = onExportBackup,
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SettingsActionRow(
+            title = "Import JSON backup",
+            subtitle = "Restore workouts and history from a saved backup",
+            onClick = onImportBackup,
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        // Google Drive sync
+        SettingsActionRow(
+            title = "Google Drive sync",
+            subtitle = if (driveConnected) "Connected — manage or sync now" else "Not connected — tap to sign in",
+            onClick = onOpenDrive,
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        // App updates
+        SettingsActionRow(
+            title = "Check for updates",
+            subtitle = "Installed version $appVersion",
+            onClick = onCheckUpdates,
+        )
+
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            painter = painterResource(R.drawable.ic_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+    }
 }
 
 @Composable
@@ -982,7 +1169,7 @@ private fun ThemeIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(width = 38.dp, height = 32.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
             .semantics { this.selected = selected }

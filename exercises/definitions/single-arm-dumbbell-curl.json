@@ -1,51 +1,51 @@
 {
   "id": "single-arm-dumbbell-curl",
-  "name": "Single Arm Dumbbell Curl",
+  "name": "Incline Single-Arm Dumbbell Curl",
   "category": "arms",
-  "equipment": "Dumbbell & Flat Bench",
+  "equipment": "Dumbbell & Incline Bench",
   "frames": [
     {
       "label": "Extended",
       "figure": {
         "head": [
-          276,
-          195,
+          228,
+          164,
           0.96,
-          12,
+          18,
           "side",
           1
         ],
         "neck": [
-          266,
-          223
+          214,
+          190
         ],
         "torso": {
           "canonical": "side",
           "neck": [
-            266,
-            223
+            214,
+            190
           ],
           "hip": [
-            240,
-            344
+            160,
+            302
           ],
           "facing": 1
         },
         "legR": {
           "hip": [
-            238,
-            344
+            160,
+            302
           ],
           "knee": [
-            318,
-            360
+            194,
+            374
           ],
           "ankle": [
-            320,
-            438
+            192,
+            444
           ],
           "foot": [
-            354,
+            224,
             454
           ],
           "floorY": 454,
@@ -55,19 +55,19 @@
         },
         "legL": {
           "hip": [
-            242,
-            348
+            158,
+            304
           ],
           "knee": [
-            322,
-            364
+            154,
+            378
           ],
           "ankle": [
-            326,
-            442
+            130,
+            446
           ],
           "foot": [
-            362,
+            164,
             456
           ],
           "floorY": 456,
@@ -77,19 +77,19 @@
         },
         "armR": {
           "shoulder": [
-            264,
-            242
+            208,
+            210
           ],
           "elbow": [
-            266,
-            308
+            190,
+            262
           ],
           "wrist": [
-            314,
-            344
+            218,
+            220
           ],
-          "upperW": 10,
-          "lowerW": 7.5,
+          "upperW": 9.8,
+          "lowerW": 7.4,
           "bicepsSide": 1,
           "grip": "open",
           "palmSide": 1,
@@ -97,16 +97,16 @@
         },
         "armL": {
           "shoulder": [
-            260,
-            244
+            204,
+            207
           ],
           "elbow": [
-            287,
-            304
+            260,
+            246
           ],
           "wrist": [
-            304,
-            364
+            310,
+            290
           ],
           "upperW": 10.6,
           "lowerW": 8,
@@ -122,20 +122,64 @@
           "y": 456
         },
         {
-          "type": "bench",
+          "type": "inclineBench",
           "layer": "behind",
-          "x": 86,
-          "y": 360,
-          "width": 236,
-          "height": 18,
-          "legH": 78
+          "thickness": 18,
+          "rail": [
+            226,
+            436
+          ],
+          "legs": [
+            254,
+            406
+          ],
+          "backrest": [
+            [
+              220,
+              228
+            ],
+            [
+              338,
+              364
+            ]
+          ],
+          "seat": [
+            [
+              346,
+              372
+            ],
+            [
+              436,
+              358
+            ]
+          ],
+          "brace": [
+            [
+              278,
+              304
+            ],
+            [
+              262,
+              380
+            ]
+          ],
+          "seatStrut": [
+            [
+              404,
+              380
+            ],
+            [
+              400,
+              364
+            ]
+          ]
         },
         {
           "type": "dumbbell",
           "layer": "front",
           "center": [
-            304,
-            364
+            310,
+            290
           ],
           "view": "end",
           "radius": 20
@@ -145,16 +189,16 @@
         {
           "type": "arc",
           "from": [
-            368,
-            360
+            348,
+            286
           ],
           "control": [
-            400,
-            314
+            364,
+            226
           ],
           "to": [
-            384,
-            264
+            326,
+            176
           ]
         }
       ]
@@ -163,44 +207,44 @@
       "label": "Peak Curl",
       "figure": {
         "head": [
-          276,
-          195,
+          228,
+          164,
           0.96,
-          12,
+          18,
           "side",
           1
         ],
         "neck": [
-          266,
-          223
+          214,
+          190
         ],
         "torso": {
           "canonical": "side",
           "neck": [
-            266,
-            223
+            214,
+            190
           ],
           "hip": [
-            240,
-            344
+            160,
+            302
           ],
           "facing": 1
         },
         "legR": {
           "hip": [
-            238,
-            344
+            160,
+            302
           ],
           "knee": [
-            318,
-            360
+            194,
+            374
           ],
           "ankle": [
-            320,
-            438
+            192,
+            444
           ],
           "foot": [
-            354,
+            224,
             454
           ],
           "floorY": 454,
@@ -210,19 +254,19 @@
         },
         "legL": {
           "hip": [
-            242,
-            348
+            158,
+            304
           ],
           "knee": [
-            322,
-            364
+            154,
+            378
           ],
           "ankle": [
-            326,
-            442
+            130,
+            446
           ],
           "foot": [
-            362,
+            164,
             456
           ],
           "floorY": 456,
@@ -232,19 +276,19 @@
         },
         "armR": {
           "shoulder": [
-            264,
-            242
+            208,
+            210
           ],
           "elbow": [
-            266,
-            308
+            190,
+            262
           ],
           "wrist": [
-            314,
-            344
+            218,
+            220
           ],
-          "upperW": 10,
-          "lowerW": 7.5,
+          "upperW": 9.8,
+          "lowerW": 7.4,
           "bicepsSide": 1,
           "grip": "open",
           "palmSide": 1,
@@ -252,16 +296,16 @@
         },
         "armL": {
           "shoulder": [
-            260,
-            244
+            204,
+            207
           ],
           "elbow": [
-            287,
-            304
+            260,
+            246
           ],
           "wrist": [
-            337,
-            268
+            282,
+            184
           ],
           "upperW": 10.6,
           "lowerW": 8,
@@ -278,20 +322,64 @@
           "y": 456
         },
         {
-          "type": "bench",
+          "type": "inclineBench",
           "layer": "behind",
-          "x": 86,
-          "y": 360,
-          "width": 236,
-          "height": 18,
-          "legH": 78
+          "thickness": 18,
+          "rail": [
+            226,
+            436
+          ],
+          "legs": [
+            254,
+            406
+          ],
+          "backrest": [
+            [
+              220,
+              228
+            ],
+            [
+              338,
+              364
+            ]
+          ],
+          "seat": [
+            [
+              346,
+              372
+            ],
+            [
+              436,
+              358
+            ]
+          ],
+          "brace": [
+            [
+              278,
+              304
+            ],
+            [
+              262,
+              380
+            ]
+          ],
+          "seatStrut": [
+            [
+              404,
+              380
+            ],
+            [
+              400,
+              364
+            ]
+          ]
         },
         {
           "type": "dumbbell",
           "layer": "front",
           "center": [
-            337,
-            268
+            282,
+            184
           ],
           "view": "end",
           "radius": 20
@@ -301,16 +389,16 @@
         {
           "type": "arc",
           "from": [
-            380,
-            268
+            326,
+            176
           ],
           "control": [
-            394,
-            316
+            364,
+            226
           ],
           "to": [
-            364,
-            364
+            348,
+            288
           ],
           "dashed": true
         }

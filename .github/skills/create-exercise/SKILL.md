@@ -107,7 +107,7 @@ Omit `figure` and declare `"scene"` + `"params"` (both frames must use the same 
 ```json
 {
   "id": "hand-grip",
-  "name": "Hand Grip",
+  "name": "Hand Gripper Squeeze",
   "category": "arms",
   "equipment": "Gripper",
   "frames": [
@@ -295,3 +295,15 @@ docker run --rm -v "$PWD:/work" -w /work node:26-alpine node --test test/core.te
 Finally, verify the new exercise in the live web app (`http://localhost:8080` or `http://localhost:8081`):
 - Appears under its category and via the **Add exercise** search box (without changing dialog height); if grouped, left/right arrows (`‹` / `›`) cycle cleanly through the group with the `k / N` counter.
 - Once added, displays cleanly as a standalone exercise (no angle switcher boxes) in **Plan** edit mode, **Exercise Inspector**, **Train** active stage, and **Statistics** progression dropdown.
+
+## Naming standard
+
+`name` = **[Position] [Variation] [Equipment] Movement**, Title Case, singular, hyphenated compounds, no commas or parentheses.
+- Position (only when it changes the exercise): Standing, Seated, Lying, Incline, Decline, Bent-Over.
+- Variation: Single-Arm, Alternating, Close-Grip, Flat/Low Incline/High Incline.
+- Equipment: Barbell, EZ-Bar, Dumbbell, Band, Belt, Hand Gripper (omit for bodyweight).
+- Movement: the standard gym term (Bench Press, Back Squat, Hammer Curl, Lateral Raise, Triceps Extension, Wall Sit).
+- Name must match the drawing (e.g. no "Arnold" unless the frames show the palm rotation).
+Good: `Seated Dumbbell Shoulder Press`, `Incline Single-Arm Dumbbell Curl`, `Close-Grip Push-Up`. Bad: `Push-ups, Close Grip`, `Pistol Squats`, `Deadlift`.
+Frame labels are short phase names: `Start`/`Bottom`/`Lowered` → `Lockout`/`Peak`/`Top`.
+

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -50,9 +51,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pexers.overfit.R
@@ -382,6 +387,7 @@ private fun ActiveWorkoutView(
 ) {
     val dark = LocalOverfitDarkTheme.current
     val gold = if (dark) OverfitGoldDark else OverfitGoldLight
+    val haptics = LocalHapticFeedback.current
 
     // Timer is hidden by default and only shown when tapped.
     var timerVisible by remember(active.startedAt) { mutableStateOf(false) }
@@ -399,8 +405,6 @@ private fun ActiveWorkoutView(
     val totalEx = active.exercises.size
     val idx = active.currentIndex.coerceIn(0, (totalEx - 1).coerceAtLeast(0))
     val doneCount = active.completedExercises
-    val scrollState = rememberScrollState()
-    LaunchedEffect(idx) { scrollState.animateScrollTo(0) }
 
     fun nextUndoneExcluding(current: Int): Int? {
         for (i in (current + 1) until active.exercises.size) if (!active.exercises[i].done) return i
@@ -412,9 +416,8 @@ private fun ActiveWorkoutView(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Compact top bar: workout name + hidden-by-default tap-to-reveal timer + quiet controls.
         Row(
@@ -425,32 +428,30 @@ private fun ActiveWorkoutView(
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
                     painterResource(R.drawable.ic_lock),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(15.dp),
                 )
                 Text(
                     active.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = if (timerVisible) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(
-                        1.dp,
-                        if (timerVisible) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant,
-                    ),
+                    color = if (timerVisible) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.clickable {
                         timerVisible = !timerVisible
                         if (timerVisible) {
@@ -461,7 +462,7 @@ private fun ActiveWorkoutView(
                     Row(
                         modifier = Modifier.padding(
                             horizontal = if (timerVisible) 10.dp else 8.dp,
-                            vertical = 6.dp,
+                            vertical = 5.dp,
                         ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -470,7 +471,7 @@ private fun ActiveWorkoutView(
                             painterResource(R.drawable.ic_clock),
                             contentDescription = if (timerVisible) "Hide workout timer" else "Show workout timer",
                             tint = if (timerVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(15.dp),
                         )
                         if (timerVisible) {
                             Text(
@@ -484,17 +485,17 @@ private fun ActiveWorkoutView(
                 }
 
                 if (active.completedSets > 0 && !isFinalStep) {
-                    OutlinedButton(
+                    TextButton(
                         onClick = { onFinish(active) },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                     ) {
-                        Text("Finish", style = MaterialTheme.typography.labelMedium)
+                        Text("Finish", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
                 }
 
                 TextButton(
                     onClick = onDiscard,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                 ) {
                     Text("Discard", style = MaterialTheme.typography.labelMedium)
@@ -503,7 +504,7 @@ private fun ActiveWorkoutView(
         }
 
         // Segmented step progress bar + exercise stepper arrows.
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -518,7 +519,7 @@ private fun ActiveWorkoutView(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(6.dp)
+                            .height(5.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .background(segColor)
                             .clickable { onUpdateActive(active.copy(currentIndex = i)) },
@@ -535,9 +536,9 @@ private fun ActiveWorkoutView(
                     IconButton(
                         onClick = { onUpdateActive(active.copy(currentIndex = (idx - 1).coerceAtLeast(0))) },
                         enabled = idx > 0,
-                        modifier = Modifier.size(34.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
-                        Icon(painterResource(R.drawable.ic_left), contentDescription = "Previous exercise", modifier = Modifier.size(18.dp))
+                        Icon(painterResource(R.drawable.ic_left), contentDescription = "Previous exercise", modifier = Modifier.size(20.dp))
                     }
 
                     Row(
@@ -573,17 +574,18 @@ private fun ActiveWorkoutView(
                     IconButton(
                         onClick = { onUpdateActive(active.copy(currentIndex = (idx + 1).coerceAtMost(totalEx - 1))) },
                         enabled = idx < totalEx - 1,
-                        modifier = Modifier.size(34.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
-                        Icon(painterResource(R.drawable.ic_right), contentDescription = "Next exercise", modifier = Modifier.size(18.dp))
+                        Icon(painterResource(R.drawable.ic_right), contentDescription = "Next exercise", modifier = Modifier.size(20.dp))
                     }
                 }
             }
         }
 
-        // Single focused exercise stage with directional slide transition between exercises.
+        // Borderless full-height focused exercise stage — no outer box, everything fits without scrolling.
         AnimatedContent(
             targetState = idx,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             transitionSpec = {
                 if (targetState >= initialState) {
                     (slideInHorizontally { it / 4 } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 } + fadeOut())
@@ -604,115 +606,120 @@ private fun ActiveWorkoutView(
                 else -> "Next · $nextName"
             }
 
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                // Exercise title & taxonomy (category pill + plain unboxed equipment text)
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    // Exercise title & taxonomy (category pill + plain unboxed equipment text)
-                    Column(
+                    Text(
+                        meta?.name ?: ex.exerciseId,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    if (meta != null) {
+                        ExerciseTaxonomyRow(exercise = meta, centered = true)
+                    }
+                }
+
+                // Both movement frames shown side by side with bounded height so sets & CTA stay on screen
+                if (meta != null && meta.frames.isNotEmpty()) {
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(
-                            meta?.name ?: ex.exerciseId,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                        if (meta != null) {
-                            ExerciseTaxonomyRow(exercise = meta, centered = true)
+                        for ((fIdx, frame) in meta.frames.withIndex()) {
+                            Column(
+                                modifier = Modifier.weight(1f).clickable { onInspectExercise(meta) },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                ExerciseAssetImage(
+                                    file = frame.file,
+                                    contentDescription = "${meta.name} — ${frame.label}",
+                                    fullSize = true,
+                                    modifier = Modifier
+                                        .heightIn(max = 152.dp)
+                                        .aspectRatio(1f),
+                                )
+                                Text(
+                                    "${fIdx + 1}. ${frame.label}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
+                }
 
-                    // Both movement frames shown side by side
-                    if (meta != null && meta.frames.isNotEmpty()) {
+                // Flat hairline-separated sets list; takes remaining height without page scrolling
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            for ((fIdx, frame) in meta.frames.withIndex()) {
-                                Column(
-                                    modifier = Modifier.weight(1f).clickable { onInspectExercise(meta) },
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    ExerciseAssetImage(
-                                        file = frame.file,
-                                        contentDescription = "${meta.name} — ${frame.label}",
-                                        fullSize = true,
-                                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                                    )
-                                    Text(
-                                        "${fIdx + 1}. ${frame.label}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            Text(
+                                "SETS",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.8.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                if (activeSetCount < ex.sets.size) "$activeSetCount of ${ex.sets.size} active"
+                                else plural(ex.sets.size, "set"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                val last = ex.sets.lastOrNull() ?: ActiveSet(0.0, 10, skipped = false)
+                                val updated = active.exercises.mapIndexed { i, e ->
+                                    if (i != targetIdx) e else e.copy(
+                                        sets = e.sets + ActiveSet(last.weightKg, last.reps, skipped = false, extra = true),
                                     )
                                 }
-                            }
+                                onUpdateActive(active.copy(exercises = updated))
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Icon(painterResource(R.drawable.ic_plus), contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text("Add set", style = MaterialTheme.typography.labelMedium)
                         }
                     }
 
-                    // Flat hairline-separated sets list: planned sets can be skipped; added extra sets can also be deleted
-                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text(
-                                    "SETS",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.8.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    if (activeSetCount < ex.sets.size) "$activeSetCount of ${ex.sets.size} active"
-                                    else plural(ex.sets.size, "set"),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            TextButton(
-                                onClick = {
-                                    val last = ex.sets.lastOrNull() ?: ActiveSet(0.0, 10, skipped = false)
-                                    val updated = active.exercises.mapIndexed { i, e ->
-                                        if (i != targetIdx) e else e.copy(
-                                            sets = e.sets + ActiveSet(last.weightKg, last.reps, skipped = false, extra = true),
-                                        )
-                                    }
-                                    onUpdateActive(active.copy(exercises = updated))
-                                },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            ) {
-                                Icon(painterResource(R.drawable.ic_plus), contentDescription = null, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.size(4.dp))
-                                Text("Add set", style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                    ) {
                         for ((setIdx, set) in ex.sets.withIndex()) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             val rowAlpha = if (set.skipped) 0.45f else 1f
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(26.dp)
+                                        .size(24.dp)
                                         .clip(CircleShape)
                                         .background(MaterialTheme.colorScheme.surfaceVariant)
                                         .alpha(rowAlpha),
@@ -755,24 +762,23 @@ private fun ActiveWorkoutView(
                                     )
                                 }
 
-                                // Compact reps stepper
+                                // Compact borderless reps stepper with comfortable >=40dp touch targets
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.background,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     modifier = Modifier.alpha(rowAlpha),
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
-                                        Text(
-                                            "−",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
+                                        Box(
+                                            contentAlignment = Alignment.Center,
                                             modifier = Modifier
-                                                .clickable(enabled = !set.skipped && set.reps > 1) {
+                                                .size(width = 36.dp, height = 36.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable(enabled = !set.skipped && set.reps > 1, role = Role.Button) {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                     val updated = active.exercises.mapIndexed { i, e ->
                                                         if (i != targetIdx) e else e.copy(
                                                             sets = e.sets.mapIndexed { j, s ->
@@ -781,21 +787,28 @@ private fun ActiveWorkoutView(
                                                         )
                                                     }
                                                     onUpdateActive(active.copy(exercises = updated))
-                                                }
-                                                .padding(horizontal = 4.dp),
-                                        )
+                                                },
+                                        ) {
+                                            Text(
+                                                "−",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                        }
                                         Text(
                                             "${set.reps}r",
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.Bold,
                                             textDecoration = if (set.skipped) TextDecoration.LineThrough else TextDecoration.None,
+                                            modifier = Modifier.padding(horizontal = 4.dp),
                                         )
-                                        Text(
-                                            "+",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
+                                        Box(
+                                            contentAlignment = Alignment.Center,
                                             modifier = Modifier
-                                                .clickable(enabled = !set.skipped && set.reps < 200) {
+                                                .size(width = 36.dp, height = 36.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable(enabled = !set.skipped && set.reps < 200, role = Role.Button) {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                     val updated = active.exercises.mapIndexed { i, e ->
                                                         if (i != targetIdx) e else e.copy(
                                                             sets = e.sets.mapIndexed { j, s ->
@@ -804,9 +817,14 @@ private fun ActiveWorkoutView(
                                                         )
                                                     }
                                                     onUpdateActive(active.copy(exercises = updated))
-                                                }
-                                                .padding(horizontal = 4.dp),
-                                        )
+                                                },
+                                        ) {
+                                            Text(
+                                                "+",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                        }
                                     }
                                 }
 
@@ -815,26 +833,25 @@ private fun ActiveWorkoutView(
                                 // Skip / Undo button (planned sets can only be skipped; added extra sets can also be deleted)
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
                                         color = if (set.skipped) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (set.skipped) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant,
-                                        ),
-                                        modifier = Modifier.clickable {
-                                            val updated = active.exercises.mapIndexed { i, e ->
-                                                if (i != targetIdx) e else e.copy(
-                                                    sets = e.sets.mapIndexed { j, s -> if (j != setIdx) s else s.copy(skipped = !s.skipped) },
-                                                )
-                                            }
-                                            onUpdateActive(active.copy(exercises = updated))
-                                        },
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .clickable(role = Role.Button) {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                val updated = active.exercises.mapIndexed { i, e ->
+                                                    if (i != targetIdx) e else e.copy(
+                                                        sets = e.sets.mapIndexed { j, s -> if (j != setIdx) s else s.copy(skipped = !s.skipped) },
+                                                    )
+                                                }
+                                                onUpdateActive(active.copy(exercises = updated))
+                                            },
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
@@ -842,7 +859,7 @@ private fun ActiveWorkoutView(
                                                 painterResource(if (set.skipped) R.drawable.ic_undo else R.drawable.ic_skip),
                                                 contentDescription = if (set.skipped) "Undo skip set ${setIdx + 1}" else "Skip set ${setIdx + 1}",
                                                 tint = if (set.skipped) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(14.dp),
+                                                modifier = Modifier.size(15.dp),
                                             )
                                             Text(
                                                 if (set.skipped) "Undo" else "Skip",
@@ -863,13 +880,13 @@ private fun ActiveWorkoutView(
                                                 }
                                                 onUpdateActive(active.copy(exercises = updated))
                                             },
-                                            modifier = Modifier.size(30.dp),
+                                            modifier = Modifier.size(40.dp),
                                         ) {
                                             Icon(
                                                 painterResource(R.drawable.ic_delete),
                                                 contentDescription = "Delete added set ${setIdx + 1}",
                                                 tint = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.size(16.dp),
+                                                modifier = Modifier.size(18.dp),
                                             )
                                         }
                                     }
@@ -877,58 +894,57 @@ private fun ActiveWorkoutView(
                             }
                         }
                     }
+                }
 
-                    // Big, central whole-exercise checkmark separated cleanly from set skip buttons.
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            shadowElevation = 4.dp,
-                            modifier = Modifier.size(72.dp).clickable {
-                                val updated = active.copy(
-                                    exercises = active.exercises.mapIndexed { i, e -> if (i == targetIdx) e.copy(done = true) else e },
-                                )
-                                val nextIdx = updated.nextUndoneIndex(targetIdx)
-                                if (nextIdx != null) {
-                                    onUpdateActive(updated.copy(currentIndex = nextIdx))
-                                } else {
-                                    onUpdateActive(updated)
-                                    onFinish(updated)
-                                }
-                            },
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painterResource(R.drawable.ic_check),
-                                    contentDescription = completeCaption,
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(34.dp),
-                                )
+                // Big, central whole-exercise checkmark pinned cleanly at the bottom
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier.size(64.dp).clickable(role = Role.Button) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            val updated = active.copy(
+                                exercises = active.exercises.mapIndexed { i, e -> if (i == targetIdx) e.copy(done = true) else e },
+                            )
+                            val nextIdx = updated.nextUndoneIndex(targetIdx)
+                            if (nextIdx != null) {
+                                onUpdateActive(updated.copy(currentIndex = nextIdx))
+                            } else {
+                                onUpdateActive(updated)
+                                onFinish(updated)
                             }
-                        }
-                        Text(
-                            completeCaption,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        if (activeSetCount == 0) {
-                            Text(
-                                "All sets skipped — this exercise will not be logged",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        },
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painterResource(R.drawable.ic_check),
+                                contentDescription = completeCaption,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(28.dp),
                             )
                         }
+                    }
+                    Text(
+                        completeCaption,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (activeSetCount == 0) {
+                        Text(
+                            "All sets skipped — this exercise will not be logged",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
         }
-
-        Spacer(Modifier.height(20.dp))
     }
 }

@@ -450,13 +450,13 @@ fun StatsTab(
                                         )
                                         IconButton(
                                             onClick = { onDeleteLog(log) },
-                                            modifier = Modifier.size(32.dp),
+                                            modifier = Modifier.size(48.dp),
                                         ) {
                                             Icon(
                                                 painterResource(R.drawable.ic_delete),
                                                 contentDescription = "Delete workout log",
                                                 tint = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.size(16.dp),
+                                                modifier = Modifier.size(18.dp),
                                             )
                                         }
                                     }

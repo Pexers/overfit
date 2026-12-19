@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEV · Exercise gallery</title>
+<style>
+ body{margin:0;font:14px system-ui;background:#eeefe9;color:#151515}
+ header{position:sticky;top:0;background:#eeefe9;padding:12px 16px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #ccc;flex-wrap:wrap}
+ h1{font-size:16px;margin:0}
+ input,select{font:inherit;padding:6px 8px}
+ h2{margin:24px 16px 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#666}
+ .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;padding:0 16px}
+ .ex{background:#fff;border-radius:8px;padding:10px}
+ .ex b{display:block}.ex small{color:#777}
+ .frames{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+ .frames img{width:100%;aspect-ratio:1;background:#151515;border-radius:4px}
+ .frames span{font-size:12px;color:#555}
+</style>
+<header><h1>DEV · Exercise gallery</h1><a href="/">← app</a>
+<input id="q" placeholder="Filter…"><select id="cat"><option value="">All categories</option></select><span id="n"></span></header>
+<main id="out"></main>
+<script type="module">
+const v = Date.now();
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const all = (await (await fetch('/catalog.json?v=' + v, { cache: 'no-store' })).json())
+  .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+const cats = [...new Set(all.map((e) => e.category))];
+cat.innerHTML += cats.map((c) => `<option>${esc(c)}</option>`).join('');
+function render() {
+  const f = q.value.toLowerCase(), c = cat.value;
+  const list = all.filter((e) => (!c || e.category === c) && (e.name + e.id).toLowerCase().includes(f));
+  n.textContent = `${list.length} exercises`;
+  out.innerHTML = cats.filter((k) => list.some((e) => e.category === k)).map((k) => `<h2>— ${esc(k)}</h2><div class="grid">` +
+    list.filter((e) => e.category === k).map((e) => `<div class="ex"><b>${esc(e.name)}</b><small>${esc(e.id)} · ${esc(e.equipment)}</small><div class="frames">` +
+      e.frames.map((fr) => `<div><img src="/exercises/${encodeURIComponent(fr.file)}?v=${v}" alt=""><span>${esc(fr.label)}</span></div>`).join('') + '</div></div>').join('') + '</div>').join('');
+}
+q.oninput = cat.onchange = render; render();
+</script>

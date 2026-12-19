@@ -2,8 +2,10 @@ package com.pexers.overfit.ui
 
 import android.app.Activity
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -195,7 +197,7 @@ private fun OverfitApp() {
     var editDraft by remember { mutableStateOf<WorkoutEditDraft?>(null) }
     var pendingDiscardEditAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    var pickerWorkoutId by remember { mutableStateOf<String?>(null) }
+    var pickerWorkoutId by rememberSaveable { mutableStateOf<String?>(null) }
     var weightPickerReq by remember { mutableStateOf<WeightPickerRequest?>(null) }
     var inspecting by remember { mutableStateOf<Exercise?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
@@ -421,76 +423,99 @@ private fun OverfitApp() {
     }
 
     val locked = activeWorkout != null
+    val fullScreenOverlay = locked || pickerWorkoutId != null || settingsOpen
     val syncErr = remember(storeVersion, syncing) { store.syncError }
+
+    // Keep the screen awake while actively training so users don't have to keep unlocking between sets.
+    DisposableEffect(locked) {
+        if (locked) {
+            activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    BackHandler(enabled = locked || pickerWorkoutId != null || settingsOpen) {
+        when {
+            pickerWorkoutId != null -> pickerWorkoutId = null
+            settingsOpen -> settingsOpen = false
+            locked -> confirmDiscard = true
+        }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Image(painterResource(R.drawable.ic_mark), contentDescription = null, modifier = Modifier.size(28.dp))
-                        Text(
-                            buildAnnotatedString {
-                                append("Over")
-                                withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)) {
-                                    append("fit")
-                                }
-                            },
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                },
-                actions = {
-                    TextButton(onClick = { driveOpen = true }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_cloud),
-                            contentDescription = "Google Drive sync",
-                            modifier = Modifier.size(18.dp),
-                            tint = when {
-                                !store.driveConnected -> MaterialTheme.colorScheme.onSurfaceVariant
-                                syncErr != null -> MaterialTheme.colorScheme.error
-                                else -> MaterialTheme.colorScheme.primary
-                            },
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(if (syncing) "Syncing" else if (store.driveConnected) "Synced" else "Sync")
-                    }
-                    IconButton(onClick = { settingsOpen = true }, enabled = !locked) {
-                        Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
-                    }
-                },
-            )
+            if (!fullScreenOverlay) {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Image(painterResource(R.drawable.ic_mark), contentDescription = null, modifier = Modifier.size(28.dp))
+                            Text(
+                                buildAnnotatedString {
+                                    append("Over")
+                                    withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)) {
+                                        append("fit")
+                                    }
+                                },
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    },
+                    actions = {
+                        TextButton(onClick = { driveOpen = true }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_cloud),
+                                contentDescription = "Google Drive sync",
+                                modifier = Modifier.size(18.dp),
+                                tint = when {
+                                    !store.driveConnected -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    syncErr != null -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.primary
+                                },
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (syncing) "Syncing" else if (store.driveConnected) "Synced" else "Sync")
+                        }
+                        IconButton(onClick = { settingsOpen = true }) {
+                            Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
+                        }
+                    },
+                )
+            }
         },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                NavigationBarItem(
-                    selected = tab == "plan",
-                    enabled = !locked,
-                    onClick = { if (!locked && tab != "plan") requestEndEdit { tab = "plan" } },
-                    icon = { Icon(painterResource(R.drawable.ic_plan), contentDescription = null) },
-                    label = { Text("Plan") },
-                )
-                NavigationBarItem(
-                    selected = tab == "train",
-                    onClick = { if (tab != "train") requestEndEdit { tab = "train" } },
-                    icon = { Icon(painterResource(R.drawable.ic_dumbbell), contentDescription = null) },
-                    label = { Text("Train") },
-                )
-                NavigationBarItem(
-                    selected = tab == "stats",
-                    enabled = !locked,
-                    onClick = { if (!locked && tab != "stats") requestEndEdit { tab = "stats" } },
-                    icon = { Icon(painterResource(R.drawable.ic_chart), contentDescription = null) },
-                    label = { Text("Statistics") },
-                )
+            if (!fullScreenOverlay) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                    NavigationBarItem(
+                        selected = tab == "plan",
+                        onClick = { if (tab != "plan") requestEndEdit { tab = "plan" } },
+                        icon = { Icon(painterResource(R.drawable.ic_plan), contentDescription = null) },
+                        label = { Text("Plan") },
+                    )
+                    NavigationBarItem(
+                        selected = tab == "train",
+                        onClick = { if (tab != "train") requestEndEdit { tab = "train" } },
+                        icon = { Icon(painterResource(R.drawable.ic_dumbbell), contentDescription = null) },
+                        label = { Text("Train") },
+                    )
+                    NavigationBarItem(
+                        selected = tab == "stats",
+                        onClick = { if (tab != "stats") requestEndEdit { tab = "stats" } },
+                        icon = { Icon(painterResource(R.drawable.ic_chart), contentDescription = null) },
+                        label = { Text("Statistics") },
+                    )
+                }
             }
         },
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             val pendingUpdate = availableUpdate
-            if (pendingUpdate != null && !locked) {
+            if (pendingUpdate != null && !fullScreenOverlay) {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -514,6 +539,74 @@ private fun OverfitApp() {
             }
 
             when {
+                pickerWorkoutId != null -> {
+                    val wkId = pickerWorkoutId!!
+                    ExercisePickerScreen(
+                        onPick = { ex ->
+                            val latestKg = if (!ex.weighted) {
+                                0.0
+                            } else {
+                                latestWeightsByExercise(quarters.values.toList(), setOf(ex.id))[ex.id] ?: toKg(25.0, "lbs")
+                            }
+                            val added = PlannedExercise(
+                                id = newId(),
+                                exerciseId = ex.id,
+                                sets = 3,
+                                reps = 10,
+                                weightKg = latestKg,
+                            )
+                            val draft = editDraft
+                            if (draft != null && draft.workout.id == wkId) {
+                                editDraft = draft.copy(workout = draft.workout.copy(exercises = draft.workout.exercises + added))
+                            } else {
+                                store.editPlan { p ->
+                                    val wk = p.workout(wkId) ?: return@editPlan p
+                                    p.withWorkout(wk.copy(exercises = wk.exercises + added))
+                                }
+                                sync.schedulePush()
+                            }
+                            pickerWorkoutId = null
+                        },
+                        onBack = { pickerWorkoutId = null },
+                    )
+                }
+
+                settingsOpen && !locked -> SettingsScreen(
+                    darkTheme = darkTheme,
+                    unit = plan.settings.unit,
+                    driveConnected = store.driveConnected,
+                    appVersion = BuildConfig.VERSION_NAME,
+                    onDarkThemeChange = { store.setTheme(if (it) THEME_DARK else THEME_LIGHT) },
+                    onUnitChange = { u ->
+                        store.editPlan { it.withUnit(u) }
+                        sync.schedulePush()
+                    },
+                    onExportBackup = {
+                        exportLauncher.launch("overfit-backup-$todayIso.json")
+                    },
+                    onImportBackup = {
+                        importLauncher.launch(arrayOf("application/json", "text/plain"))
+                    },
+                    onOpenDrive = {
+                        driveOpen = true
+                    },
+                    onCheckUpdates = {
+                        scope.launch {
+                            runCatching { updater.checkForUpdate() }
+                                .onSuccess { release ->
+                                    if (release != null) {
+                                        availableUpdate = release
+                                        updateDialogOpen = true
+                                    } else {
+                                        snackbar.showSnackbar("Overfit is up to date (${BuildConfig.VERSION_NAME}).")
+                                    }
+                                }
+                                .onFailure { e -> snackbar.showSnackbar(e.message ?: "Could not check for updates.") }
+                        }
+                    },
+                    onBack = { settingsOpen = false },
+                )
+
                 tab == "plan" && !locked -> PlanTab(
                     plan = plan,
                     editDraft = editDraft,
@@ -563,37 +656,6 @@ private fun OverfitApp() {
         }
     }
 
-    pickerWorkoutId?.let { wkId ->
-        ExercisePickerDialog(
-            onPick = { ex ->
-                val latestKg = if (!ex.weighted) {
-                    0.0
-                } else {
-                    latestWeightsByExercise(quarters.values.toList(), setOf(ex.id))[ex.id] ?: toKg(25.0, "lbs")
-                }
-                val added = PlannedExercise(
-                    id = newId(),
-                    exerciseId = ex.id,
-                    sets = 3,
-                    reps = 10,
-                    weightKg = latestKg,
-                )
-                val draft = editDraft
-                if (draft != null && draft.workout.id == wkId) {
-                    editDraft = draft.copy(workout = draft.workout.copy(exercises = draft.workout.exercises + added))
-                } else {
-                    store.editPlan { p ->
-                        val wk = p.workout(wkId) ?: return@editPlan p
-                        p.withWorkout(wk.copy(exercises = wk.exercises + added))
-                    }
-                    sync.schedulePush()
-                }
-                pickerWorkoutId = null
-            },
-            onDismiss = { pickerWorkoutId = null },
-        )
-    }
-
     weightPickerReq?.let { req ->
         WeightPickerDialog(
             title = req.title,
@@ -609,48 +671,6 @@ private fun OverfitApp() {
 
     inspecting?.let { ex ->
         ExerciseInspectorDialog(exercise = ex, onDismiss = { inspecting = null })
-    }
-
-    if (settingsOpen) {
-        SettingsDialog(
-            darkTheme = darkTheme,
-            unit = plan.settings.unit,
-            driveConnected = store.driveConnected,
-            appVersion = BuildConfig.VERSION_NAME,
-            onDarkThemeChange = { store.setTheme(if (it) THEME_DARK else THEME_LIGHT) },
-            onUnitChange = { u ->
-                store.editPlan { it.withUnit(u) }
-                sync.schedulePush()
-            },
-            onExportBackup = {
-                settingsOpen = false
-                exportLauncher.launch("overfit-backup-$todayIso.json")
-            },
-            onImportBackup = {
-                settingsOpen = false
-                importLauncher.launch(arrayOf("application/json", "text/plain"))
-            },
-            onOpenDrive = {
-                settingsOpen = false
-                driveOpen = true
-            },
-            onCheckUpdates = {
-                settingsOpen = false
-                scope.launch {
-                    runCatching { updater.checkForUpdate() }
-                        .onSuccess { release ->
-                            if (release != null) {
-                                availableUpdate = release
-                                updateDialogOpen = true
-                            } else {
-                                snackbar.showSnackbar("Overfit is up to date (${BuildConfig.VERSION_NAME}).")
-                            }
-                        }
-                        .onFailure { e -> snackbar.showSnackbar(e.message ?: "Could not check for updates.") }
-                }
-            },
-            onDismiss = { settingsOpen = false },
-        )
     }
 
     if (driveOpen) {

@@ -131,6 +131,9 @@ export function headAndNeck(head, neckBase, strokeColor = INK) {
   return { shapes, details };
 }
 
+// Canonical hand scale: real hands span ~1.1x the wrist width and ~1/3 of the forearm length.
+const HS = ANATOMY.handScale;
+
 /**
  * Lean athletic arm geometry with anatomically distinct gripping hands
  * (`overhand` | `underhand` | `neutral` | `flat` | `open` | `fist`).
@@ -245,8 +248,8 @@ export function armGeometry(arm, strokeColor = INK, fillColor = FILL, armSide = 
     const medialSign = armSide === 'L' ? 1 : -1;
     const lateralSign = -medialSign;
 
-    const along = lowerW * 1.08;
-    const across = lowerW * 0.78;
+    const along = lowerW * 1.08 * HS;
+    const across = lowerW * 0.78 * HS;
 
     const w0L = add(add(wrist, fDir, -anchorDist), leftEdgeDir, wAnchorL);
     const w0R = add(add(wrist, fDir, -anchorDist), rightEdgeDir, wAnchorR);
@@ -335,8 +338,8 @@ export function armGeometry(arm, strokeColor = INK, fillColor = FILL, armSide = 
         `  <path d="M ${pt(thBase)} Q ${pt(thOuter)} ${pt(thTip)}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/>`,
       );
     } else if (grip === 'neutral') {
-      const nAlong = lowerW * 0.76;
-      const nAcross = lowerW * 0.94;
+      const nAlong = lowerW * 0.76 * HS;
+      const nAcross = lowerW * 0.94 * HS;
       const outSign = fromBelow ? -1 : 1;
       const openPts = [
         w0L, w1L,
@@ -431,8 +434,8 @@ export function armGeometry(arm, strokeColor = INK, fillColor = FILL, armSide = 
     const anchorFront = add(add(wrist, fDir, -anchorDist), frontDir, wFront);
 
     const heelX = wrist[0] - dirX * 4.5;
-    const palmX = wrist[0] + dirX * 7.5;
-    const tipX = wrist[0] + dirX * 21.5;
+    const palmX = wrist[0] + dirX * 7.5 * HS;
+    const tipX = wrist[0] + dirX * 21.5 * HS;
     const openPts = [
       anchorBack,
       [heelX - dirX * 0.6, flatY - 3.6],
@@ -460,10 +463,10 @@ export function armGeometry(arm, strokeColor = INK, fillColor = FILL, armSide = 
     const openPts = [
       P(-anchorDist, -wBack),
       P(-1.5, -lowerW * 0.42),
-      P(6.5, -lowerW * 0.46),
-      P(13.5, -lowerW * 0.20),
-      P(14.5, lowerW * 0.14),
-      P(9.0, lowerW * 0.48),
+      P(6.5 * HS, -lowerW * 0.50 * HS),
+      P(13.5 * HS, -lowerW * 0.22 * HS),
+      P(14.5 * HS, lowerW * 0.16 * HS),
+      P(9.0 * HS, lowerW * 0.52 * HS),
       P(1.5, lowerW * 0.50),
       P(-anchorDist, wPalm),
     ];
@@ -484,8 +487,8 @@ export function armGeometry(arm, strokeColor = INK, fillColor = FILL, armSide = 
     const wBack = evalProfileWidth(pSign > 0 ? lowerR : lowerL, uAnchor);
     const wPalm = evalProfileWidth(pSign > 0 ? lowerL : lowerR, uAnchor);
     const wWrist = lowerW * 0.45;
-    const along = lowerW * 0.82;
-    const across = lowerW * 0.88;
+    const along = lowerW * 0.82 * HS;
+    const across = lowerW * 0.88 * HS;
 
     const openPts = [
       P(-anchorDist, -wBack),
@@ -527,7 +530,22 @@ export function armGeometry(arm, strokeColor = INK, fillColor = FILL, armSide = 
 }
 
 /** Fit athletic leg geometry: quad/hamstring contour, knee, gastrocnemius calf, and athletic shoe. */
-export function legGeometry(leg) {
+/** Point on a thigh's outer (away-from-body-center) outline at femur param `tParam` (or at `refPt`'s height). */
+export function thighOuterPoint(leg, refPt, centerX, tParam) {
+  const { hip, knee, thighW = 16.5 } = leg;
+  const tw = thighW * 0.97;
+  const d = vec(hip, knee);
+  const t = tParam ?? Math.max(0, Math.min(0.6, Math.abs(d[1]) > 1 ? (refPt[1] - hip[1]) / d[1] : 0));
+  const prof = [[0, 0.98], [0.24, 1.06], [0.54, 0.98]];
+  let w = prof[0][1];
+  for (let i = 1; i < prof.length; i++) if (t >= prof[i - 1][0]) w = prof[i - 1][1] + (prof[i][1] - prof[i - 1][1]) * Math.min(1, (t - prof[i - 1][0]) / (prof[i][0] - prof[i - 1][0]));
+  const c = lerpPt(hip, knee, t);
+  let n = perp(unit(d));
+  if ((c[0] + n[0] - centerX) * Math.sign(c[0] - centerX || 1) < (c[0] - centerX) * Math.sign(c[0] - centerX || 1)) n = [-n[0], -n[1]];
+  return add(c, n, tw * w);
+}
+
+export function legGeometry(leg, { tuckHip = false } = {}) {
   const { hip, knee, ankle, foot, thighW = 16.5, calfW = 11, frontSide = 1, floorY } = leg;
   const s = frontSide >= 0 ? 1 : -1;
   const tw = thighW * 0.97;
@@ -547,7 +565,14 @@ export function legGeometry(leg) {
     [0.82, tw * 0.78],
     [1.0, tw * 0.68],
   ];
-  const thighPath = anatomicalSegment(hip, knee, thighL, thighR, tw * 0.36, tw * 0.22);
+  if (tuckHip) {
+    // Side view near leg: the hamstring emerges from *inside* the pelvis instead of capping out
+    // behind it, so the engine hip bridge alone defines one smooth glute -> hamstring curve.
+    const post = s > 0 ? thighR : thighL;
+    post[0] = [0.0, tw * 0.30];
+    post[1] = [0.24, tw * 0.86];
+  }
+  const thighPath = anatomicalSegment(hip, knee, thighL, thighR, tuckHip ? 0 : tw * 0.36, tw * 0.22);
 
   const calfL = [
     [0.0, cw * 0.92],
@@ -775,8 +800,9 @@ export function torsoGeometry(torso, strokeColor = INK) {
 
   const details = [
     `<path d="M ${pt(waistL)} Q ${pt(P(turnX * 0.2, waistY + 3.5))} ${pt(waistR)}" fill="none" stroke="${INK_DETAIL}" stroke-width="1.5" stroke-linecap="round"/>`,
-    `<path d="M ${pt(hemL)} L ${pt(midL)} L ${pt(crotch)} L ${pt(midR)} L ${pt(hemR)}" fill="none" stroke="${strokeColor}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`,
   ];
+  // Shorts hem is drawn in index.mjs so its ends land exactly on each thigh's outer outline.
+  const shorts = { hemL, hemR, midL, midR, crotch, strokeColor };
 
   if (pecs) {
     const span = ANATOMY.shoulderHalf * 0.74;
@@ -796,6 +822,7 @@ export function torsoGeometry(torso, strokeColor = INK) {
   return {
     shapes: [`<path d="${smoothClosedPath(bodyPts)}"/>`],
     details,
+    shorts,
     anchors: canonicalAnchors(torso),
   };
 }

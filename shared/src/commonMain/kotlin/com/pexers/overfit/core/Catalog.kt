@@ -57,12 +57,12 @@ data class ExerciseGroup(
 }
 
 val CATEGORIES: List<Category> = listOf(
-    Category("chest", "Chest"),
-    Category("back", "Back"),
-    Category("shoulders", "Shoulders"),
     Category("arms", "Arms"),
-    Category("legs", "Legs"),
+    Category("back", "Back"),
+    Category("chest", "Chest"),
     Category("core", "Core"),
+    Category("legs", "Legs"),
+    Category("shoulders", "Shoulders"),
 )
 
 private val CATEGORY_MAP: Map<String, Category> = CATEGORIES.associateBy { it.id }
@@ -89,6 +89,9 @@ fun resolveExercise(rawExerciseId: String, legacyVariant: String? = null): Exerc
 fun exercisesByCategory(category: String? = null): List<Exercise> =
     if (category.isNullOrBlank() || category == "all") EXERCISES else EXERCISES.filter { it.category == category }
 
+/**
+ * Searches exercises by exercise name and category label only (equipment is intentionally excluded).
+ */
 fun searchExercises(query: String, category: String? = null): List<Exercise> {
     val base = exercisesByCategory(category)
     val terms = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -98,8 +101,6 @@ fun searchExercises(query: String, category: String? = null): List<Exercise> {
             append(ex.name.lowercase())
             append(' ')
             append(categoryLabel(ex.category).lowercase())
-            append(' ')
-            append(ex.equipment.lowercase())
             if (ex.group.isNotEmpty()) {
                 append(' ')
                 append(ex.group.replace('-', ' '))
@@ -112,6 +113,7 @@ fun searchExercises(query: String, category: String? = null): List<Exercise> {
 /**
  * Searches exercises and collapses matching exercises sharing a non-empty [Exercise.group] into a single
  * [ExerciseGroup] ordered by [Exercise.groupOrder] for arrow-based selection in the Add Exercise picker.
+ * Groups are sorted alphabetically by category label first, then alphabetically by their lead exercise name.
  */
 fun searchExerciseGroups(query: String, category: String? = null): List<ExerciseGroup> {
     val matches = searchExercises(query, category)
@@ -121,13 +123,18 @@ fun searchExerciseGroups(query: String, category: String? = null): List<Exercise
         buckets.getOrPut(key) { ArrayList() }.add(ex)
     }
     return buckets.entries
-        .sortedBy { it.key }
         .map { (key, list) ->
             ExerciseGroup(
                 id = key,
-                exercises = list.sortedWith(compareBy<Exercise> { it.groupOrder }.thenBy { it.name }),
+                exercises = list.sortedWith(compareBy<Exercise> { it.groupOrder }.thenBy { it.name.lowercase() }),
             )
         }
+        .sortedWith(
+            compareBy<ExerciseGroup>(
+                { categoryLabel(it.exercises.first().category).lowercase() },
+                { it.exercises.first().name.lowercase() },
+            ),
+        )
 }
 
 fun categoryLabel(id: String): String = CATEGORY_MAP[id]?.label ?: id

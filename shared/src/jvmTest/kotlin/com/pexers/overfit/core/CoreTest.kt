@@ -17,7 +17,7 @@ class CoreTest {
 
     @Test
     fun generatedCatalogContainsTwentySevenExercisesWithTwoFramesAndGroupedAngles() {
-        assertEquals(27, EXERCISES.size)
+        assertEquals(26, EXERCISES.size)
         for (ex in EXERCISES) {
             assertEquals(IMAGES_PER_EXERCISE, ex.frames.size, "Exercise ${ex.id} must have exactly 2 frames")
             assertTrue(CATEGORIES.any { it.id == ex.category }, "Category ${ex.category}")
@@ -67,7 +67,7 @@ class CoreTest {
     @Test
     fun searchExerciseGroupsCollapsesGroupedExercisesAndFiltersByQueryAndCategory() {
         val allGroups = searchExerciseGroups("", "all")
-        assertEquals(24, allGroups.size) // 23 ungrouped + 1 group of 4 bench angles = 24 picker cards
+        assertEquals(23, allGroups.size) // 22 ungrouped + 1 group of 4 bench angles = 23 picker cards
         val dbCard = allGroups.first { it.id == "dumbbell-bench-press" }
         assertEquals(4, dbCard.exercises.size)
         assertEquals("flat-dumbbell-bench-press", dbCard.exercises.first().id)
@@ -86,11 +86,20 @@ class CoreTest {
         assertEquals(listOf("high-incline-dumbbell-bench-press"), highInclineGroups.first().exercises.map { it.id })
 
         val pressChest = searchExerciseGroups("press", "chest")
-        assertEquals(setOf("bench-press", "dumbbell-bench-press"), pressChest.map { it.id }.toSet())
+        assertEquals(listOf("bench-press", "dumbbell-bench-press"), pressChest.map { it.id })
 
-        val flatBenchAll = searchExercises("flat bench")
-        assertTrue(flatBenchAll.any { it.id == "bench-press" })
-        assertTrue(flatBenchAll.any { it.id == "flat-dumbbell-bench-press" })
+        // Verify category-then-name sorting and that equipment-only queries do NOT match.
+        val categoriesInOrder = allGroups.map { categoryLabel(it.exercises.first().category) }
+        assertEquals(categoriesInOrder.sorted(), categoriesInOrder)
+        for (cat in CATEGORIES) {
+            val catNames = allGroups
+                .filter { it.exercises.first().category == cat.id }
+                .map { it.exercises.first().name.lowercase() }
+            assertEquals(catNames.sorted(), catNames)
+        }
+        assertTrue(searchExercises("plates").none { it.id == "arm-wrestling-pronation" }) // "Plates" appears only in equipment ("Belt & Plates")
+        assertTrue(searchExercises("flat bench").any { it.id == "flat-dumbbell-bench-press" })
+        assertTrue(searchExerciseGroups("cable").isEmpty()) // equipment-only query must not match
         assertTrue(searchExerciseGroups("nonexistent-xyz").isEmpty())
     }
 

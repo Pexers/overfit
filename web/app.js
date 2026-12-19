@@ -84,9 +84,34 @@ let elapsedTimer = null;
 let timerVisible = false;
 let activeTransition = null; // 'next' | 'prev' | null
 let bannerTimer = null;
+let wakeLockSentinel = null;
+let wakeLockPending = null;
+let wakeLockWanted = false;
 
-// Dialog callbacks
-let pickerCallback = null;
+// Idempotent and race-free: concurrent renders share one pending request, and a lock that
+// resolves after the workout ended is released immediately instead of being kept.
+async function syncWakeLock(shouldKeepAwake) {
+  if (!('wakeLock' in navigator)) return;
+  wakeLockWanted = shouldKeepAwake && !document.hidden;
+  if (wakeLockWanted) {
+    if (wakeLockSentinel || wakeLockPending) return;
+    wakeLockPending = navigator.wakeLock.request('screen');
+    try {
+      const sentinel = await wakeLockPending;
+      if (!wakeLockWanted) { sentinel.release().catch(() => {}); return; }
+      wakeLockSentinel = sentinel;
+      sentinel.addEventListener('release', () => { if (wakeLockSentinel === sentinel) wakeLockSentinel = null; });
+    } catch { /* ignore unsupported/denied wake lock */ }
+    finally { wakeLockPending = null; }
+  } else if (wakeLockSentinel) {
+    const sentinel = wakeLockSentinel;
+    wakeLockSentinel = null;
+    try { await sentinel.release(); } catch { /* ignore */ }
+  }
+}
+
+// Dialog & inline view state
+let pickerState = null; // { onSelect: (exId) => void, category: string, query: string, groupIndices: Map }
 let weightCallback = null;
 let weightCurrentKg = 0;
 
@@ -789,32 +814,43 @@ function stopElapsedTicker() {
   }
 }
 
-// ── Dialogs ─────────────────────────────────────────────────────────────────────────────────
+// ── Full-Page Add Exercise View & Dialogs ───────────────────────────────────────────────────
 
-function openPickerDialog(onSelect) {
-  pickerCallback = onSelect;
-  const dlg = $('picker-dialog');
-  const searchInput = $('picker-search');
-  const clearBtn = $('picker-search-clear');
-  const groupIndices = new Map();
-  let activeCat = 'all';
-  let query = '';
-  searchInput.value = '';
-  clearBtn.hidden = true;
+function openExercisePicker(onSelect) {
+  pickerState = {
+    onSelect,
+    category: 'all',
+    query: '',
+    groupIndices: new Map(),
+  };
+  // Own history entry so the browser/OS Back button closes the picker instead of leaving the app.
+  history.pushState({ overfitPicker: true }, '');
+  render();
+  window.scrollTo(0, 0);
+}
+
+function closeExercisePicker() {
+  if (!pickerState) return;
+  pickerState = null;
+  if (history.state?.overfitPicker) history.back(); // popstate is then a no-op
+  render();
+}
+
+function renderExercisePickerView() {
+  const state = pickerState;
+  const grid = h('div', { class: 'picker-grid' });
 
   const buildGroupedCard = (group) => {
     const members = group.exercises;
     const count = members.length;
-    let idx = Math.min(groupIndices.get(group.id) || 0, count - 1);
+    let idx = Math.min(state.groupIndices.get(group.id) || 0, count - 1);
 
     const imgEl = h('img', { width: 180, height: 180 });
-    // Stack all variation text blocks in the same CSS grid cell so the card height
-    // stays locked to the tallest variation and the arrow buttons never jump.
     const metaSlots = members.map((ex) => h(
       'div',
       { class: 'picker-card-meta' },
       h('div', { class: 'picker-card-name' }, ex.name),
-      buildTaxonomy(ex),
+      ex.equipment ? h('span', { class: 'equip-text' }, ex.equipment) : null,
     ));
     const metaStack = h('div', { class: 'picker-card-meta-stack' }, ...metaSlots);
     const indexEl = h('span', { class: 'picker-group-index', 'aria-live': 'polite' });
@@ -830,16 +866,16 @@ function openPickerDialog(onSelect) {
         imgEl.hidden = true;
       }
       metaSlots.forEach((slot, i) => {
-        const active = i === idx;
-        slot.classList.toggle('is-active', active);
-        slot.setAttribute('aria-hidden', active ? 'false' : 'true');
+        const isCurrent = i === idx;
+        slot.classList.toggle('is-active', isCurrent);
+        slot.setAttribute('aria-hidden', isCurrent ? 'false' : 'true');
       });
       indexEl.textContent = `${idx + 1} / ${count}`;
     };
 
     const step = (delta) => {
       idx = (idx + delta + count) % count;
-      groupIndices.set(group.id, idx);
+      state.groupIndices.set(group.id, idx);
       syncCard();
     };
 
@@ -855,8 +891,9 @@ function openPickerDialog(onSelect) {
           class: 'picker-card-select',
           onClick: () => {
             const current = members[idx];
-            dlg.close();
-            if (pickerCallback) pickerCallback(current.id);
+            const cb = state.onSelect;
+            pickerState = null;
+            if (cb) cb(current.id);
           },
         },
         imgEl,
@@ -884,63 +921,130 @@ function openPickerDialog(onSelect) {
     );
   };
 
-  const draw = () => {
-    const catsEl = $('picker-cats');
-    catsEl.replaceChildren(
-      h('button', { type: 'button', class: `chip${activeCat === 'all' ? ' active' : ''}`, onClick: () => { activeCat = 'all'; draw(); } }, 'All'),
-      ...CATEGORIES.map((c) => h('button', {
-        type: 'button',
-        class: `chip${activeCat === c.id ? ' active' : ''}`,
-        onClick: () => { activeCat = c.id; draw(); },
-      }, c.label)),
-    );
-
-    const groups = findExerciseGroups(query, activeCat);
-    const grid = $('picker-grid');
+  const drawGrid = () => {
+    const groups = findExerciseGroups(state.query, state.category);
     if (!groups.length) {
       grid.replaceChildren(h('p', { class: 'picker-empty' }, 'No exercises match your search.'));
       return;
     }
-    grid.replaceChildren(...groups.map((group) => {
-      if (group.exercises.length > 1) return buildGroupedCard(group);
-      const ex = group.exercises[0];
-      const frame0 = ex.frames?.[0];
-      return h(
-        'button',
-        {
-          type: 'button',
-          class: 'picker-card',
-          onClick: () => {
-            dlg.close();
-            if (pickerCallback) pickerCallback(ex.id);
-          },
-        },
-        frame0 ? h('img', { src: `exercises/${frame0.file}`, alt: ex.name, width: 180, height: 180 }) : null,
-        h('div', { class: 'picker-card-name' }, ex.name),
-        buildTaxonomy(ex),
+
+    // Group ordered results by category so section dividers ("─── Arms ───") clearly separate sections.
+    const sections = [];
+    for (const group of groups) {
+      const catId = group.exercises[0].category;
+      const last = sections[sections.length - 1];
+      if (!last || last.catId !== catId) {
+        sections.push({ catId, label: categoryName(catId), items: [group] });
+      } else {
+        last.items.push(group);
+      }
+    }
+
+    const nodes = [];
+    for (const sec of sections) {
+      nodes.push(
+        h('div', { class: 'picker-cat-divider', role: 'heading', 'aria-level': '2' },
+          h('span', { class: 'picker-cat-line', 'aria-hidden': 'true' }),
+          h('span', { class: 'picker-cat-label' }, sec.label),
+          h('span', { class: 'picker-cat-line', 'aria-hidden': 'true' }),
+        ),
       );
-    }));
+      for (const group of sec.items) {
+        if (group.exercises.length > 1) {
+          nodes.push(buildGroupedCard(group));
+        } else {
+          const ex = group.exercises[0];
+          const frame0 = ex.frames?.[0];
+          nodes.push(
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'picker-card',
+                onClick: () => {
+                  const cb = state.onSelect;
+                  pickerState = null;
+                  if (cb) cb(ex.id);
+                },
+              },
+              frame0 ? h('img', { src: `exercises/${frame0.file}`, alt: ex.name, width: 180, height: 180 }) : null,
+              h('div', { class: 'picker-card-name' }, ex.name),
+              ex.equipment ? h('span', { class: 'equip-text' }, ex.equipment) : null,
+            ),
+          );
+        }
+      }
+    }
+    grid.replaceChildren(...nodes);
   };
 
-  searchInput.oninput = () => {
-    query = searchInput.value;
-    clearBtn.hidden = !query;
-    draw();
-  };
-  searchInput.onkeydown = (ev) => {
-    if (ev.key === 'Enter') ev.preventDefault();
-  };
-  clearBtn.onclick = () => {
-    query = '';
-    searchInput.value = '';
-    clearBtn.hidden = true;
-    draw();
-    searchInput.focus();
-  };
+  const clearBtn = h('button', {
+    type: 'button',
+    class: 'icon-btn compact',
+    'aria-label': 'Clear search',
+    hidden: !state.query,
+    onClick: () => {
+      state.query = '';
+      searchInput.value = '';
+      clearBtn.hidden = true;
+      drawGrid();
+      searchInput.focus();
+    },
+  }, svgIcon('i-close'));
 
-  draw();
-  dlg.showModal();
-  searchInput.focus();
+  const searchInput = h('input', {
+    type: 'search',
+    value: state.query,
+    placeholder: 'Search by exercise or category…',
+    'aria-label': 'Search exercises',
+    autocomplete: 'off',
+    onInput: (ev) => {
+      state.query = ev.target.value;
+      clearBtn.hidden = !state.query;
+      drawGrid();
+    },
+    onKeydown: (ev) => {
+      if (ev.key === 'Enter') ev.preventDefault();
+    },
+  });
+
+  const catSelect = h('select', {
+    class: 'picker-cat-select',
+    'aria-label': 'Filter by category',
+    onChange: (ev) => {
+      state.category = ev.target.value;
+      drawGrid();
+    },
+  },
+  h('option', { value: 'all', selected: state.category === 'all' ? '' : null }, 'All categories'),
+  ...CATEGORIES.map((c) => h('option', {
+    value: c.id,
+    selected: state.category === c.id ? '' : null,
+  }, c.label)),
+  );
+  catSelect.value = state.category;
+
+  drawGrid();
+
+  return [
+    h('div', { class: 'picker-page-head' },
+      h('button', {
+        type: 'button',
+        class: 'btn subtle',
+        onClick: closeExercisePicker,
+      }, svgIcon('i-left'), 'Back'),
+      h('h1', { class: 'section-title' }, 'Add exercise'),
+    ),
+    h('div', { class: 'picker-toolbar' },
+      h('div', { class: 'picker-search' },
+        svgIcon('i-search'),
+        searchInput,
+        clearBtn,
+      ),
+      catSelect,
+    ),
+    grid,
+  ];
 }
 
 function openWeightDialog({ title = 'Select weight', currentKg = 0, onSelect }) {
@@ -1859,7 +1963,7 @@ function renderWorkoutEditorCard(wk, { isNewDraft = false } = {}) {
       h('button', {
         type: 'button',
         class: 'btn small',
-        onClick: () => openPickerDialog((exId) => addExerciseToWorkout(wk.id, exId)),
+        onClick: () => openExercisePicker((exId) => addExerciseToWorkout(wk.id, exId)),
       }, svgIcon('i-plus'), 'Add exercise'),
     ),
   );
@@ -2256,6 +2360,10 @@ function renderStatsTab() {
 
 function render() {
   const locked = Boolean(active);
+  document.body.classList.toggle('is-training', locked);
+  
+  syncWakeLock(locked);
+
   const navPlan = $('nav-plan');
   const navTrain = $('nav-train');
   const navStats = $('nav-stats');
@@ -2271,7 +2379,9 @@ function render() {
   settingsBtn.disabled = locked;
 
   const app = $('app');
-  if (currentTab === 'plan') app.replaceChildren(...renderPlanTab());
+  if (locked) app.replaceChildren(...renderActiveWorkout());
+  else if (pickerState) app.replaceChildren(...renderExercisePickerView());
+  else if (currentTab === 'plan') app.replaceChildren(...renderPlanTab());
   else if (currentTab === 'stats') app.replaceChildren(...renderStatsTab());
   else app.replaceChildren(...renderTrainTab());
 }
@@ -2279,19 +2389,28 @@ function render() {
 // ── Wiring & Boot ───────────────────────────────────────────────────────────────────────────
 
 function bindEvents() {
+  window.addEventListener('popstate', () => {
+    if (pickerState) { pickerState = null; render(); }
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && pickerState && !document.querySelector('dialog[open]')) closeExercisePicker();
+  });
   $('nav-plan').addEventListener('click', () => {
     if (active) return;
+    pickerState = null;
     currentTab = 'plan';
     render();
   });
   $('nav-train').addEventListener('click', async () => {
     if (editingWorkoutId && !(await leaveWorkoutEditIfNeeded())) return;
+    pickerState = null;
     currentTab = 'train';
     render();
   });
   $('nav-stats').addEventListener('click', async () => {
     if (active) return;
     if (editingWorkoutId && !(await leaveWorkoutEditIfNeeded())) return;
+    pickerState = null;
     currentTab = 'stats';
     render();
   });
@@ -2380,8 +2499,9 @@ function bindEvents() {
     render();
   });
 
-  // Auto-sync on return to tab or reconnect when Drive session is active
+  // Auto-sync on return to tab or reconnect when Drive session is active; re-acquire Wake Lock during training
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && active) syncWakeLock(true);
     if (!document.hidden && clientId && store.isConnected()) {
       if (drive.hasToken()) runSync(false);
       else updateDriveButton();
