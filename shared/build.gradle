@@ -1,0 +1,138 @@
+import groovy.json.JsonSlurper
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+}
+
+abstract class GenerateExerciseCatalogTask extends DefaultTask {
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getDefinitionsDir()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void generate() {
+        def dir = definitionsDir.get().asFile
+        def files = dir.listFiles({ File f -> f.isFile() && f.name.endsWith('.json') } as FileFilter)?.sort { it.name } ?: []
+        def slurper = new JsonSlurper()
+        def entries = []
+        def seenIds = new HashSet<String>()
+        def validCategories = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core'] as Set
+
+        def groupCategories = new HashMap<String, String>()
+        for (File file : files) {
+            def doc = slurper.parse(file) as Map
+            def id = doc.id as String
+            if (!id || !(id ==~ /^[a-z0-9]+(?:-[a-z0-9]+)*$/)) {
+                throw new GradleException("Invalid exercise id '${id}' in ${file.name}")
+            }
+            if (!seenIds.add(id)) {
+                throw new GradleException("Duplicate exercise id '${id}' in ${file.name}")
+            }
+            def name = (doc.name as String)?.trim()
+            if (!name) throw new GradleException("Missing exercise name in ${file.name}")
+            def category = doc.category as String
+            if (!(category in validCategories)) {
+                throw new GradleException("Invalid category '${category}' in ${file.name}")
+            }
+            def equipment = ((doc.equipment as String) ?: '').trim()
+            def rawFrames = (doc.frames as List) ?: []
+            if (rawFrames.size() != 2) {
+                throw new GradleException("Exercise '${id}' must define 2 frames, found ${rawFrames.size()}")
+            }
+            def frameItems = rawFrames.withIndex().collect { frame, idx ->
+                def label = ((frame as Map).label as String)?.trim() ?: "Step ${idx + 1}"
+                [label: label, file: "${id}_${idx + 1}.webp"]
+            }
+            def group = ((doc.group as String) ?: '').trim()
+            if (group) {
+                if (!(group ==~ /^[a-z0-9]+(?:-[a-z0-9]+)*$/)) {
+                    throw new GradleException("Invalid group '${group}' in ${file.name}")
+                }
+                def prevCat = groupCategories.putIfAbsent(group, category)
+                if (prevCat != null && prevCat != category) {
+                    throw new GradleException("Group '${group}' mixes categories '${prevCat}' and '${category}' in ${file.name}")
+                }
+            }
+            def groupOrder = doc.groupOrder != null ? (doc.groupOrder as Number).intValue() : 0
+            def weighted = doc.containsKey('weighted') ? Boolean.valueOf(doc.weighted.toString()) : true
+            entries << [
+                id: id,
+                name: name,
+                category: category,
+                equipment: equipment,
+                weighted: weighted,
+                frames: frameItems,
+                group: group,
+                groupOrder: groupOrder,
+            ]
+        }
+
+        def outFile = new File(outputDir.get().asFile, 'com/pexers/overfit/core/GeneratedExercises.kt')
+        outFile.parentFile.mkdirs()
+
+        def esc = { String s -> s.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$') }
+        def sb = new StringBuilder()
+        sb.append("package com.pexers.overfit.core\n\n")
+        sb.append("// Generated from exercises/definitions/*.json — do not edit by hand.\n")
+        sb.append("val EXERCISES: List<Exercise> = listOf(\n")
+        for (def e : entries) {
+            def framesCode = e.frames.collect { f ->
+                "ExerciseFrame(\"${esc(f.label)}\", \"${esc(f.file)}\")"
+            }.join(', ')
+            sb.append("    Exercise(\n")
+            sb.append("        id = \"${esc(e.id)}\",\n")
+            sb.append("        name = \"${esc(e.name)}\",\n")
+            sb.append("        category = \"${esc(e.category)}\",\n")
+            sb.append("        equipment = \"${esc(e.equipment)}\",\n")
+            sb.append("        weighted = ${e.weighted},\n")
+            sb.append("        frames = listOf(${framesCode}),\n")
+            if (e.group) {
+                sb.append("        group = \"${esc(e.group)}\",\n")
+                sb.append("        groupOrder = ${e.groupOrder},\n")
+            }
+            sb.append("    ),\n")
+        }
+        sb.append(")\n")
+        outFile.setText(sb.toString(), 'UTF-8')
+    }
+}
+
+def generateExerciseCatalog = tasks.register('generateExerciseCatalog', GenerateExerciseCatalogTask) {
+    definitionsDir.set(rootProject.layout.projectDirectory.dir('exercises/definitions'))
+    outputDir.set(layout.buildDirectory.dir('generated/exercises/kotlin'))
+}
+
+kotlin {
+    jvm {
+        compilerOptions.jvmTarget = JvmTarget.JVM_17
+    }
+    js {
+        browser()
+        useEsModules()
+        binaries.executable()
+    }
+    compilerOptions {
+        optIn.add('kotlin.time.ExperimentalTime')
+        optIn.add('kotlin.js.ExperimentalJsExport')
+    }
+    sourceSets {
+        commonMain {
+            kotlin.srcDir(generateExerciseCatalog.map { it.outputDir })
+        }
+        jvmMain.dependencies {
+            compileOnly libs.org.json // Part of Android.
+        }
+        jvmTest.dependencies {
+            implementation libs.kotlin.test
+            implementation libs.org.json
+        }
+    }
+}
+
+tasks.named('jvmTest') {
+    systemProperty 'fixtures', rootProject.file('fixtures').absolutePath
+}

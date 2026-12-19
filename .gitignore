@@ -1,0 +1,12 @@
+node_modules/
+build/
+.gradle/
+.kotlin/
+local.properties
+web/core/
+web/exercises/
+exercises/generated/
+*.apk
+*.aab
+*.keystore
+*.jks

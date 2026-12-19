@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Overfit</title>
+  <meta name="description" content="Weekly gym workouts, personal records, and 10-year history synced with your Google Drive.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#EFEFE8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141614" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="modulepreload" href="core/overfit.mjs">
+  <link rel="modulepreload" href="lib/store.js">
+  <link rel="modulepreload" href="lib/drive.js">
+  <link rel="modulepreload" href="lib/charts.js">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="overfit-mark-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#246B52"/>
+        <stop offset="100%" stop-color="#133A2C"/>
+      </linearGradient>
+      <linearGradient id="overfit-mark-gold" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0%" stop-color="#D7971B"/>
+        <stop offset="55%" stop-color="#F2BC3D"/>
+        <stop offset="100%" stop-color="#FDE38A"/>
+      </linearGradient>
+    </defs>
+    <symbol id="i-mark" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="16" fill="url(#overfit-mark-bg)"/>
+      <circle cx="32" cy="32" r="21" fill="none" stroke="#F6F3E8" stroke-width="4.9"/>
+      <path d="M 32 9.4 V 13.6 M 32 50.4 V 54.6 M 9.4 32 H 13.6 M 50.4 32 H 54.6" stroke="#184938" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="32" cy="32" r="13.6" fill="none" stroke="#6CA4DB" stroke-opacity="0.36" stroke-width="1.4"/>
+      <g transform="translate(32 32) rotate(-45)">
+        <g fill="#143D2E" stroke="#143D2E" stroke-width="4" stroke-linejoin="round">
+          <rect x="-18.5" y="-5.5" width="4.2" height="11" rx="2.1"/>
+          <rect x="-12.5" y="-9.5" width="5.2" height="19" rx="2.5"/>
+          <rect x="-7.5" y="-2.4" width="15" height="4.8" rx="1.6"/>
+          <rect x="7.3" y="-9.5" width="5.2" height="19" rx="2.5"/>
+          <rect x="14.3" y="-5.5" width="4.2" height="11" rx="2.1"/>
+        </g>
+        <g fill="url(#overfit-mark-gold)">
+          <rect x="-18.5" y="-5.5" width="4.2" height="11" rx="2.1"/>
+          <rect x="-12.5" y="-9.5" width="5.2" height="19" rx="2.5"/>
+          <rect x="-7.8" y="-2.4" width="15.6" height="4.8" rx="1.6"/>
+          <rect x="7.3" y="-9.5" width="5.2" height="19" rx="2.5"/>
+          <rect x="14.3" y="-5.5" width="4.2" height="11" rx="2.1"/>
+        </g>
+      </g>
+    </symbol>
+    <symbol id="i-plan" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19h16M7 15l4-4 3 3 5-6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="7,5 19,12 7,19" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 01-.6-10A6 6 0 0118 9a4.5 4.5 0 01-.5 9z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h8M16 6h4M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="14" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 7h11M4 12h8M4 17h5M18 7v10M15 14l3 3 3-3"/></symbol>
+    <symbol id="i-drag" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 3h6M12 3v2"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><polygon points="5,6 13,12 5,18" fill="currentColor" stroke="none"/><path d="M17 6v12"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a4.5 4.5 0 010 9H12"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 01-10 0V4zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></symbol>
+    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></symbol>
+  </svg>
+
+  <header class="bar">
+    <div class="bar-in">
+      <div class="brand"><svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg><span>Over<b>fit</b></span></div>
+      <nav class="top-nav" aria-label="Primary">
+        <button id="nav-plan" class="nav-tab" type="button"><svg class="icon"><use href="#i-plan"/></svg><span>Plan</span></button>
+        <button id="nav-train" class="nav-tab active" type="button"><svg class="icon"><use href="#i-dumbbell"/></svg><span>Train</span></button>
+        <button id="nav-stats" class="nav-tab" type="button"><svg class="icon"><use href="#i-chart"/></svg><span>Statistics</span></button>
+      </nav>
+      <div class="bar-actions">
+        <button id="drive-btn" class="btn sync" type="button"><svg class="icon"><use href="#i-cloud"/></svg><span id="drive-label">Sync</span></button>
+        <button id="settings-btn" class="icon-btn" type="button" title="Settings" aria-label="Settings"><svg class="icon"><use href="#i-sliders"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <input id="import-file" type="file" accept="application/json,.json" hidden>
+
+  <div id="banner" class="banner" role="status" hidden></div>
+
+  <main id="app" class="shell" aria-live="polite"></main>
+
+  <footer class="foot">
+    <p>An open-source project by <a href="https://github.com/Pexers" target="_blank" rel="noopener">Pexers</a></p>
+    <div class="foot-actions">
+      <a class="foot-pill" href="https://github.com/Pexers/overfit/releases/latest/download/overfit.apk" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download APK</a>
+      <a class="foot-pill" href="https://github.com/Pexers/overfit" target="_blank" rel="noopener"><svg class="gh" aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
+    </div>
+    <a class="legal" href="privacy.html">Privacy policy</a>
+  </footer>
+
+  <!-- Exercise Picker Dialog -->
+  <dialog id="picker-dialog" class="dialog wide fixed-h">
+    <form method="dialog">
+      <header class="dialog-head">
+        <h2>Add exercise</h2>
+        <button class="icon-btn" value="close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="picker-search">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="picker-search" type="search" placeholder="Search exercises or equipment…" aria-label="Search exercises" autocomplete="off">
+        <button id="picker-search-clear" class="icon-btn compact" type="button" aria-label="Clear search" hidden><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="picker-cats" class="chips" role="tablist" aria-label="Body part categories"></div>
+      <div id="picker-grid" class="picker-grid"></div>
+    </form>
+  </dialog>
+
+  <!-- Weight Preset & Custom Input Dialog -->
+  <dialog id="weight-dialog" class="dialog wide fixed-h">
+    <form method="dialog">
+      <header class="dialog-head">
+        <div>
+          <h2 id="weight-dialog-title">Select weight</h2>
+          <p id="weight-dialog-sub" class="muted small"></p>
+        </div>
+        <button class="icon-btn" value="close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="custom-weight-bar">
+        <label class="custom-weight-field" for="custom-weight-input">
+          <span class="field-caption">Custom weight</span>
+          <div class="custom-weight-row">
+            <input id="custom-weight-input" type="number" min="0" max="1000" step="0.5" placeholder="0">
+            <span id="custom-weight-unit" class="unit-tag">kg</span>
+            <button id="custom-weight-apply" class="btn primary" type="button">Apply</button>
+          </div>
+        </label>
+      </div>
+      <div class="preset-section-head">
+        <span class="field-caption">Quick ranges (color-coded)</span>
+        <span class="muted small">Tap a value to select</span>
+      </div>
+      <div id="weight-bands" class="weight-bands"></div>
+    </form>
+  </dialog>
+
+  <!-- Exercise Visual Inspector Dialog (2 frames side by side) -->
+  <dialog id="inspect-dialog" class="dialog wide">
+    <form method="dialog">
+      <header class="dialog-head">
+        <div>
+          <h2 id="inspect-title"></h2>
+          <p id="inspect-meta" class="muted"></p>
+        </div>
+        <button class="icon-btn" value="close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <div id="inspect-frames" class="inspect-frames"></div>
+    </form>
+  </dialog>
+
+  <!-- Settings Dialog (Weight Unit, Export/Import Backup, Drive Sync, APK) -->
+  <dialog id="settings-dialog" class="dialog">
+    <form method="dialog">
+      <header class="dialog-head">
+        <h2>Settings</h2>
+        <button class="icon-btn" value="close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="setting">
+        <span class="setting-label">Weight unit</span>
+        <p class="muted small">Applies to all workouts, quick weight ranges, and personal record charts.</p>
+        <div id="s-unit" class="choices"></div>
+      </div>
+      <div class="setting">
+        <span class="setting-label">Backup &amp; restore</span>
+        <p class="muted small">Export your workouts, weekly schedule, and quarterly history to JSON, or import a backup file anytime.</p>
+        <div class="row-actions">
+          <button id="s-export" class="btn" type="button"><svg class="icon"><use href="#i-download"/></svg>Export JSON</button>
+          <button id="s-import" class="btn" type="button"><svg class="icon"><use href="#i-upload"/></svg>Import JSON</button>
+        </div>
+      </div>
+      <div id="s-drive-section" class="setting">
+        <span class="setting-label">Google Drive sync</span>
+        <p class="muted small">Sync your plan and quarterly history shards privately in your Drive app folder.</p>
+        <div class="row-actions">
+          <button id="s-drive-open" class="btn" type="button"><svg class="icon"><use href="#i-cloud"/></svg><span id="s-drive-btn-label">Manage Drive sync</span></button>
+        </div>
+      </div>
+      <div class="setting">
+        <span class="setting-label">Android app</span>
+        <p class="muted small">Install the standalone APK directly from GitHub Releases with built-in automatic updates.</p>
+        <div class="row-actions">
+          <a class="btn" href="https://github.com/Pexers/overfit/releases/latest/download/overfit.apk" rel="noopener"><svg class="icon"><use href="#i-download"/></svg>Download APK</a>
+        </div>
+      </div>
+      <footer class="dialog-foot">
+        <button class="btn primary" value="close">Done</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Google Drive Sync Dialog -->
+  <dialog id="drive-dialog" class="dialog">
+    <form method="dialog">
+      <header class="dialog-head">
+        <h2>Google Drive sync</h2>
+        <button class="icon-btn" value="close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <p class="muted">Sync your workouts and quarterly history files (up to 10 years) in a private app folder inside your Google Drive.</p>
+      <div class="status-card">
+        <div class="status-row">
+          <span class="status-label">Status</span>
+          <span id="drive-status" class="status-pill"><span class="status-dot" aria-hidden="true"></span><span></span></span>
+        </div>
+        <div class="status-row">
+          <span id="drive-sync-label" class="status-label">Storage</span>
+          <span id="drive-sync-value" class="status-value"></span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Files</span>
+          <span id="drive-detail" class="status-value"></span>
+        </div>
+      </div>
+      <p id="drive-state" class="state" role="status"></p>
+      <footer class="dialog-foot">
+        <button id="drive-close" class="btn" value="close">Close</button>
+        <button id="drive-disconnect" class="btn danger" type="button">Disconnect</button>
+        <button id="drive-connect" class="btn primary" type="button">Connect</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Confirm Dialog -->
+  <dialog id="confirm-dialog" class="dialog">
+    <form method="dialog">
+      <header class="dialog-head">
+        <h2 id="confirm-title"></h2>
+        <button class="icon-btn" value="cancel" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <p id="confirm-message" class="muted"></p>
+      <footer class="dialog-foot">
+        <button class="btn" value="cancel">Cancel</button>
+        <button id="confirm-ok" class="btn danger" value="ok"></button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>

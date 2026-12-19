@@ -1,0 +1,307 @@
+{
+  "id": "bent-over-barbell-row",
+  "name": "Bent Over Barbell Row",
+  "category": "back",
+  "equipment": "Barbell",
+  "frames": [
+    {
+      "label": "Hang",
+      "figure": {
+        "head": [
+          324,
+          224,
+          0.96,
+          40,
+          "side",
+          1
+        ],
+        "neck": [
+          300,
+          238
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            300,
+            238
+          ],
+          "hip": [
+            200,
+            311
+          ],
+          "facing": 1,
+          "gluteExtra": 3
+        },
+        "legR": {
+          "hip": [
+            198,
+            309
+          ],
+          "knee": [
+            242,
+            374
+          ],
+          "ankle": [
+            224,
+            450
+          ],
+          "foot": [
+            258,
+            464
+          ],
+          "floorY": 464,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            200,
+            311
+          ],
+          "knee": [
+            250,
+            376
+          ],
+          "ankle": [
+            234,
+            452
+          ],
+          "foot": [
+            270,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            290,
+            254
+          ],
+          "elbow": [
+            294,
+            320
+          ],
+          "wrist": [
+            294,
+            386
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "overhand",
+          "palmSide": -1
+        },
+        "armL": {
+          "shoulder": [
+            286,
+            258
+          ],
+          "elbow": [
+            290,
+            324
+          ],
+          "wrist": [
+            292,
+            386
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "overhand",
+          "palmSide": -1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 466
+        },
+        {
+          "type": "barbell",
+          "layer": "front",
+          "left": [
+            288,
+            386
+          ],
+          "right": [
+            296,
+            386
+          ],
+          "plateSide": [
+            292,
+            386,
+            40
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            378,
+            386
+          ],
+          "to": [
+            378,
+            306
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Row",
+      "figure": {
+        "head": [
+          324,
+          224,
+          0.96,
+          40,
+          "side",
+          1
+        ],
+        "neck": [
+          300,
+          238
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            300,
+            238
+          ],
+          "hip": [
+            200,
+            311
+          ],
+          "facing": 1,
+          "gluteExtra": 3
+        },
+        "legR": {
+          "hip": [
+            198,
+            309
+          ],
+          "knee": [
+            242,
+            374
+          ],
+          "ankle": [
+            224,
+            450
+          ],
+          "foot": [
+            258,
+            464
+          ],
+          "floorY": 464,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            200,
+            311
+          ],
+          "knee": [
+            250,
+            376
+          ],
+          "ankle": [
+            234,
+            452
+          ],
+          "foot": [
+            270,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            290,
+            254
+          ],
+          "elbow": [
+            231,
+            237
+          ],
+          "wrist": [
+            259,
+            293
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": -1,
+          "grip": "overhand",
+          "palmSide": 1
+        },
+        "armL": {
+          "shoulder": [
+            286,
+            258
+          ],
+          "elbow": [
+            228,
+            240
+          ],
+          "wrist": [
+            256,
+            296
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": -1,
+          "grip": "overhand",
+          "palmSide": 1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 466
+        },
+        {
+          "type": "barbell",
+          "layer": "front",
+          "left": [
+            252,
+            296
+          ],
+          "right": [
+            260,
+            296
+          ],
+          "plateSide": [
+            256,
+            296,
+            40
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            378,
+            306
+          ],
+          "to": [
+            378,
+            386
+          ],
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}

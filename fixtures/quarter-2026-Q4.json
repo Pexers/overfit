@@ -1,0 +1,195 @@
+{
+  "version": 2,
+  "quarter": "2026-Q4",
+  "updated": "2026-12-18T18:30:00.000Z",
+  "entries": {
+    "2026-11-23#wk_push_forearms": {
+      "w": "mon",
+      "k": "wk_push_forearms",
+      "n": "Push & Forearms",
+      "t": "2026-11-23T18:30:00.000Z",
+      "d": 2820,
+      "e": [
+        { "x": "close-grip-push-up", "s": [[0, 40]] },
+        { "x": "incline-dumbbell-bench-press", "s": [[20, 10], [20, 10], [22.5, 8]] },
+        { "x": "arnold-press", "s": [[15, 10], [15, 8]] },
+        { "x": "dumbbell-lateral-raise", "s": [[6, 15], [6, 18], [6, 18]] },
+        { "x": "arm-wrestling-rising", "s": [[15, 15], [15, 15], [17.5, 12]] },
+        { "x": "hand-grip", "s": [[0, 10], [0, 10], [0, 8], [0, 8]] }
+      ]
+    },
+    "2026-11-25#wk_pull_legs": {
+      "w": "wed",
+      "k": "wk_pull_legs",
+      "n": "Back, Legs & Biceps",
+      "t": "2026-11-25T19:00:00.000Z",
+      "d": 3420,
+      "e": [
+        { "x": "bent-over-barbell-row", "s": [[65, 10], [65, 10], [70, 8]] },
+        { "x": "deadlift", "s": [[130, 5], [135, 5]] },
+        { "x": "barbell-squat", "s": [[100, 6], [105, 6], [105, 6]] },
+        { "x": "pistol-squats", "s": [[0, 10], [0, 10]] },
+        { "x": "barbell-curl", "s": [[32.5, 10], [32.5, 10], [35, 8]] },
+        { "x": "hammer-curl", "s": [[15, 10], [15, 8]] }
+      ]
+    },
+    "2026-11-27#wk_triceps_core": {
+      "w": "fri",
+      "k": "wk_triceps_core",
+      "n": "Upper Triceps & Core",
+      "t": "2026-11-27T18:15:00.000Z",
+      "d": 2760,
+      "e": [
+        { "x": "bench-press", "s": [[77.5, 8], [77.5, 8], [80, 6]] },
+        { "x": "dumbbell-skull-crusher", "s": [[12.5, 10], [12.5, 10], [15, 8]] },
+        { "x": "triceps-kickback", "s": [[10, 12], [10, 12]] },
+        { "x": "decline-crunches", "s": [[0, 15], [0, 15], [0, 15]] },
+        { "x": "side-hip-raise", "s": [[0, 25], [0, 25]] }
+      ]
+    },
+    "2026-11-30#wk_push_forearms": {
+      "w": "mon",
+      "k": "wk_push_forearms",
+      "n": "Push & Forearms",
+      "t": "2026-11-30T18:35:00.000Z",
+      "d": 2940,
+      "e": [
+        { "x": "close-grip-push-up", "s": [[0, 45]] },
+        { "x": "incline-dumbbell-bench-press", "s": [[22.5, 10], [22.5, 10], [25, 8]] },
+        { "x": "arnold-press", "s": [[15, 10], [17.5, 8]] },
+        { "x": "dumbbell-lateral-raise", "s": [[6, 18], [7.5, 15], [7.5, 15]] },
+        { "x": "arm-wrestling-rising", "s": [[17.5, 15], [17.5, 15], [20, 12]] },
+        { "x": "hand-grip", "s": [[0, 12], [0, 10], [0, 10], [0, 10]] }
+      ]
+    },
+    "2026-12-02#wk_pull_legs": {
+      "w": "wed",
+      "k": "wk_pull_legs",
+      "n": "Back, Legs & Biceps",
+      "t": "2026-12-02T19:05:00.000Z",
+      "d": 3540,
+      "e": [
+        { "x": "bent-over-barbell-row", "s": [[70, 10], [70, 10], [72.5, 8]] },
+        { "x": "deadlift", "s": [[135, 5], [140, 5]] },
+        { "x": "barbell-squat", "s": [[105, 6], [110, 6], [110, 5]] },
+        { "x": "pistol-squats", "s": [[0, 12], [0, 10]] },
+        { "x": "barbell-curl", "s": [[35, 10], [35, 10], [35, 8]] },
+        { "x": "hammer-curl", "s": [[15, 10], [17.5, 8]] }
+      ]
+    },
+    "2026-12-04#wk_triceps_core": {
+      "w": "fri",
+      "k": "wk_triceps_core",
+      "n": "Upper Triceps & Core",
+      "t": "2026-12-04T18:20:00.000Z",
+      "d": 2880,
+      "e": [
+        { "x": "bench-press", "s": [[80, 8], [82.5, 6], [82.5, 6]] },
+        { "x": "dumbbell-skull-crusher", "s": [[15, 10], [15, 10], [15, 10]] },
+        { "x": "triceps-kickback", "s": [[10, 12], [12.5, 10]] },
+        { "x": "decline-crunches", "s": [[0, 16], [0, 16], [0, 15]] },
+        { "x": "side-hip-raise", "s": [[0, 28], [0, 28]] }
+      ]
+    },
+    "2026-12-07#wk_push_forearms": {
+      "w": "mon",
+      "k": "wk_push_forearms",
+      "n": "Push & Forearms",
+      "t": "2026-12-07T18:40:00.000Z",
+      "d": 3000,
+      "e": [
+        { "x": "close-grip-push-up", "s": [[0, 50]] },
+        { "x": "incline-dumbbell-bench-press", "s": [[25, 10], [25, 10], [25, 9]] },
+        { "x": "arnold-press", "s": [[17.5, 10], [17.5, 10]] },
+        { "x": "dumbbell-lateral-raise", "s": [[7.5, 18], [7.5, 18], [7.5, 16]] },
+        { "x": "arm-wrestling-rising", "s": [[20, 15], [20, 15], [20, 14]] },
+        { "x": "hand-grip", "s": [[0, 12], [0, 12], [0, 10], [0, 10]] }
+      ]
+    },
+    "2026-12-09#wk_pull_legs": {
+      "w": "wed",
+      "k": "wk_pull_legs",
+      "n": "Back, Legs & Biceps",
+      "t": "2026-12-09T19:15:00.000Z",
+      "d": 3480,
+      "e": [
+        { "x": "bent-over-barbell-row", "s": [[72.5, 10], [75, 10], [75, 8]] },
+        { "x": "deadlift", "s": [[140, 5], [142.5, 5]] },
+        { "x": "barbell-squat", "s": [[110, 6], [112.5, 6], [112.5, 5]] },
+        { "x": "pistol-squats", "s": [[0, 12], [0, 12]] },
+        { "x": "barbell-curl", "s": [[35, 10], [37.5, 8], [37.5, 8]] },
+        { "x": "hammer-curl", "s": [[17.5, 10], [17.5, 10]] }
+      ]
+    },
+    "2026-12-11#wk_triceps_core": {
+      "w": "fri",
+      "k": "wk_triceps_core",
+      "n": "Upper Triceps & Core",
+      "t": "2026-12-11T18:10:00.000Z",
+      "d": 2820,
+      "e": [
+        { "x": "bench-press", "s": [[82.5, 8], [85, 6], [85, 6]] },
+        { "x": "dumbbell-skull-crusher", "s": [[15, 12], [17.5, 8], [17.5, 8]] },
+        { "x": "triceps-kickback", "s": [[12.5, 12], [12.5, 12]] },
+        { "x": "decline-crunches", "s": [[0, 18], [0, 18], [0, 16]] },
+        { "x": "side-hip-raise", "s": [[0, 30], [0, 30]] }
+      ]
+    },
+    "2026-12-14#wk_push_forearms": {
+      "w": "mon",
+      "k": "wk_push_forearms",
+      "n": "Push & Forearms",
+      "t": "2026-12-14T18:45:00.000Z",
+      "d": 2940,
+      "e": [
+        { "x": "close-grip-push-up", "s": [[0, 55]] },
+        { "x": "incline-dumbbell-bench-press", "s": [[25, 10], [27.5, 8], [27.5, 8]] },
+        { "x": "arnold-press", "s": [[17.5, 10], [20, 8]] },
+        { "x": "dumbbell-lateral-raise", "s": [[7.5, 20], [7.5, 20], [7.5, 18]] },
+        { "x": "arm-wrestling-rising", "s": [[20, 15], [22.5, 12], [22.5, 12]] },
+        { "x": "hand-grip", "s": [[0, 15], [0, 12], [0, 12], [0, 10]] }
+      ]
+    },
+    "2026-12-16#wk_pull_legs": {
+      "w": "wed",
+      "k": "wk_pull_legs",
+      "n": "Back, Legs & Biceps",
+      "t": "2026-12-16T19:10:00.000Z",
+      "d": 3360,
+      "e": [
+        { "x": "bent-over-barbell-row", "s": [[75, 10], [77.5, 10], [77.5, 8]] },
+        { "x": "deadlift", "s": [[142.5, 5], [147.5, 5]] },
+        { "x": "barbell-squat", "s": [[110, 6], [115, 6], [117.5, 5]] },
+        { "x": "pistol-squats", "s": [[0, 14], [0, 12]] },
+        { "x": "barbell-curl", "s": [[37.5, 10], [37.5, 9], [37.5, 8]] },
+        { "x": "hammer-curl", "s": [[17.5, 10], [20, 8]] }
+      ]
+    },
+    "2026-12-18#wk_triceps_core": {
+      "w": "fri",
+      "k": "wk_triceps_core",
+      "n": "Upper Triceps & Core",
+      "t": "2026-12-18T18:00:00.000Z",
+      "d": 2640,
+      "e": [
+        { "x": "bench-press", "s": [[85, 6], [85, 6], [87.5, 5]] },
+        { "x": "dumbbell-skull-crusher", "s": [[17.5, 10], [17.5, 10], [17.5, 8]] },
+        { "x": "triceps-kickback", "s": [[12.5, 12], [12.5, 12]] },
+        { "x": "decline-crunches", "s": [[0, 20], [0, 18], [0, 18]] },
+        { "x": "side-hip-raise", "s": [[0, 32], [0, 30]] }
+      ]
+    },
+    "2026-12-18#wk_grip_finisher": {
+      "w": "fri",
+      "k": "wk_grip_finisher",
+      "n": "Grip & Arms Finisher",
+      "t": "2026-12-18T18:30:00.000Z",
+      "d": 960,
+      "e": [
+        { "x": "bench-press", "s": [[75, 10]] },
+        { "x": "arm-wrestling-pronation", "s": [[17.5, 15], [17.5, 15], [20, 12]] },
+        { "x": "barbell-curl", "s": [[35, 10], [40, 8], [40, 8]] }
+      ]
+    }
+  }
+}

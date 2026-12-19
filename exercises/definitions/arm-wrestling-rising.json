@@ -1,0 +1,47 @@
+{
+  "id": "arm-wrestling-rising",
+  "name": "Rising",
+  "category": "arms",
+  "equipment": "Belt & Plates",
+  "frames": [
+    {
+      "label": "Drop",
+      "scene": "arm-wrestling",
+      "params": {
+        "mode": "rising",
+        "wristDeg": 22,
+        "plateY": 434,
+        "plateR": 38,
+        "plateCount": 2
+      },
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [426, 296],
+          "control": [446, 224],
+          "to": [424, 152]
+        }
+      ]
+    },
+    {
+      "label": "Rise",
+      "scene": "arm-wrestling",
+      "params": {
+        "mode": "rising",
+        "wristDeg": -24,
+        "plateY": 384,
+        "plateR": 38,
+        "plateCount": 2
+      },
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [424, 152],
+          "control": [446, 224],
+          "to": [426, 296],
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}

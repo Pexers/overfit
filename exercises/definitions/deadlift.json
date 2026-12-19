@@ -1,0 +1,306 @@
+{
+  "id": "deadlift",
+  "name": "Deadlift",
+  "category": "back",
+  "equipment": "Barbell",
+  "frames": [
+    {
+      "label": "Setup",
+      "figure": {
+        "head": [
+          325,
+          261,
+          0.96,
+          36,
+          "side",
+          1
+        ],
+        "neck": [
+          302,
+          277
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            302,
+            277
+          ],
+          "hip": [
+            207,
+            357
+          ],
+          "facing": 1,
+          "gluteExtra": 4
+        },
+        "armR": {
+          "shoulder": [
+            292,
+            294
+          ],
+          "elbow": [
+            296,
+            360
+          ],
+          "wrist": [
+            296,
+            426
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "overhand",
+          "palmSide": -1
+        },
+        "armL": {
+          "shoulder": [
+            288,
+            298
+          ],
+          "elbow": [
+            292,
+            364
+          ],
+          "wrist": [
+            294,
+            426
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "overhand",
+          "palmSide": -1
+        },
+        "legR": {
+          "hip": [
+            206,
+            354
+          ],
+          "knee": [
+            277,
+            379
+          ],
+          "ankle": [
+            248,
+            450
+          ],
+          "foot": [
+            282,
+            464
+          ],
+          "floorY": 464,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            207,
+            357
+          ],
+          "knee": [
+            285,
+            381
+          ],
+          "ankle": [
+            258,
+            452
+          ],
+          "foot": [
+            294,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 466
+        },
+        {
+          "type": "barbell",
+          "layer": "front",
+          "left": [
+            290,
+            426
+          ],
+          "right": [
+            298,
+            426
+          ],
+          "plateSide": [
+            294,
+            426,
+            40
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            378,
+            396
+          ],
+          "to": [
+            378,
+            304
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Lockout",
+      "figure": {
+        "head": [
+          262,
+          142,
+          0.96,
+          4,
+          "side",
+          1
+        ],
+        "neck": [
+          256,
+          170
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            256,
+            170
+          ],
+          "hip": [
+            256,
+            294
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            252,
+            294
+          ],
+          "knee": [
+            254,
+            376
+          ],
+          "ankle": [
+            248,
+            452
+          ],
+          "foot": [
+            282,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            260,
+            294
+          ],
+          "knee": [
+            266,
+            376
+          ],
+          "ankle": [
+            260,
+            452
+          ],
+          "foot": [
+            296,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            260,
+            188
+          ],
+          "elbow": [
+            266,
+            254
+          ],
+          "wrist": [
+            272,
+            316
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "overhand",
+          "palmSide": -1
+        },
+        "armL": {
+          "shoulder": [
+            256,
+            190
+          ],
+          "elbow": [
+            262,
+            256
+          ],
+          "wrist": [
+            268,
+            318
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "overhand",
+          "palmSide": -1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 466
+        },
+        {
+          "type": "barbell",
+          "layer": "front",
+          "left": [
+            264,
+            318
+          ],
+          "right": [
+            272,
+            318
+          ],
+          "plateSide": [
+            268,
+            318,
+            40
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            358,
+            312
+          ],
+          "to": [
+            358,
+            404
+          ],
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+{
+  "id": "wall-squat",
+  "name": "Wall Squat",
+  "category": "legs",
+  "equipment": "Wall / Dumbbell",
+  "frames": [
+    {
+      "label": "Stand",
+      "figure": {
+        "head": [
+          200,
+          152,
+          0.96,
+          0,
+          "side",
+          1
+        ],
+        "neck": [
+          194,
+          180
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            194,
+            180
+          ],
+          "hip": [
+            194,
+            304
+          ],
+          "facing": 1
+        },
+        "armR": {
+          "shoulder": [
+            196,
+            198
+          ],
+          "elbow": [
+            210,
+            260
+          ],
+          "wrist": [
+            262,
+            260
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "neutral",
+          "palmSide": 1
+        },
+        "armL": {
+          "shoulder": [
+            192,
+            200
+          ],
+          "elbow": [
+            206,
+            262
+          ],
+          "wrist": [
+            260,
+            262
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "neutral",
+          "palmSide": 1
+        },
+        "legR": {
+          "hip": [
+            190,
+            302
+          ],
+          "knee": [
+            228,
+            375
+          ],
+          "ankle": [
+            248,
+            450
+          ],
+          "foot": [
+            282,
+            464
+          ],
+          "floorY": 464,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            194,
+            304
+          ],
+          "knee": [
+            233,
+            377
+          ],
+          "ankle": [
+            258,
+            452
+          ],
+          "foot": [
+            294,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 466
+        },
+        {
+          "type": "wall",
+          "layer": "behind",
+          "x": 166,
+          "topY": 74,
+          "bottomY": 466,
+          "side": "left"
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            260,
+            262
+          ],
+          "rot": 90,
+          "spread": 18,
+          "radius": 20,
+          "plateW": 12.5
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            338,
+            232
+          ],
+          "to": [
+            338,
+            332
+          ],
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "Hold 90°",
+      "figure": {
+        "head": [
+          200,
+          222,
+          0.96,
+          0,
+          "side",
+          1
+        ],
+        "neck": [
+          194,
+          250
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            194,
+            250
+          ],
+          "hip": [
+            194,
+            374
+          ],
+          "facing": 1
+        },
+        "armR": {
+          "shoulder": [
+            196,
+            268
+          ],
+          "elbow": [
+            210,
+            330
+          ],
+          "wrist": [
+            262,
+            330
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "neutral",
+          "palmSide": 1
+        },
+        "armL": {
+          "shoulder": [
+            192,
+            270
+          ],
+          "elbow": [
+            206,
+            332
+          ],
+          "wrist": [
+            260,
+            332
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "neutral",
+          "palmSide": 1
+        },
+        "legR": {
+          "hip": [
+            190,
+            372
+          ],
+          "knee": [
+            268,
+            372
+          ],
+          "ankle": [
+            268,
+            450
+          ],
+          "foot": [
+            302,
+            464
+          ],
+          "floorY": 464,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            194,
+            374
+          ],
+          "knee": [
+            276,
+            374
+          ],
+          "ankle": [
+            276,
+            452
+          ],
+          "foot": [
+            312,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 466
+        },
+        {
+          "type": "wall",
+          "layer": "behind",
+          "x": 166,
+          "topY": 74,
+          "bottomY": 466,
+          "side": "left"
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            260,
+            332
+          ],
+          "rot": 90,
+          "spread": 18,
+          "radius": 20,
+          "plateW": 12.5
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            338,
+            332
+          ],
+          "to": [
+            338,
+            232
+          ]
+        }
+      ]
+    }
+  ]
+}

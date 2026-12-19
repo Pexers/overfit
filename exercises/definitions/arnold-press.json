@@ -1,0 +1,388 @@
+{
+  "id": "arnold-press",
+  "name": "Seated Arnold Press",
+  "category": "shoulders",
+  "equipment": "Dumbbells & Flat Bench",
+  "frames": [
+    {
+      "label": "Start (Palms In)",
+      "figure": {
+        "head": [
+          256,
+          184,
+          0.96,
+          0,
+          "front",
+          1
+        ],
+        "neck": [
+          256,
+          212
+        ],
+        "torso": {
+          "canonical": "front",
+          "neck": [
+            256,
+            212
+          ],
+          "hip": [
+            256,
+            336
+          ],
+          "seated": true,
+          "pecs": true
+        },
+        "legL": {
+          "hip": [
+            234,
+            336
+          ],
+          "knee": [
+            204,
+            370
+          ],
+          "ankle": [
+            200,
+            448
+          ],
+          "foot": [
+            176,
+            462
+          ],
+          "floorY": 462,
+          "foreshortened": true,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": 1
+        },
+        "legR": {
+          "hip": [
+            278,
+            336
+          ],
+          "knee": [
+            308,
+            370
+          ],
+          "ankle": [
+            312,
+            448
+          ],
+          "foot": [
+            336,
+            462
+          ],
+          "floorY": 462,
+          "foreshortened": true,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "forearmsInFront": true,
+        "armL": {
+          "shoulder": [
+            217,
+            228
+          ],
+          "elbow": [
+            208,
+            286
+          ],
+          "wrist": [
+            206,
+            226
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "underhand",
+          "gripAngle": 0
+        },
+        "armR": {
+          "shoulder": [
+            295,
+            228
+          ],
+          "elbow": [
+            304,
+            286
+          ],
+          "wrist": [
+            306,
+            226
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": -1,
+          "grip": "underhand",
+          "gripAngle": 0
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 462
+        },
+        {
+          "type": "bench",
+          "view": "front",
+          "layer": "behind",
+          "x": 196,
+          "y": 366,
+          "width": 120,
+          "height": 18,
+          "legH": 78,
+          "backrestTopY": 236
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            206,
+            226
+          ],
+          "rot": 0,
+          "radius": 20,
+          "spread": 18,
+          "plateW": 12.5
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            306,
+            226
+          ],
+          "rot": 0,
+          "radius": 20,
+          "spread": 18,
+          "plateW": 12.5
+        }
+      ],
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [
+            150,
+            236
+          ],
+          "control": [
+            122,
+            178
+          ],
+          "to": [
+            150,
+            114
+          ]
+        },
+        {
+          "type": "arc",
+          "from": [
+            362,
+            236
+          ],
+          "control": [
+            390,
+            178
+          ],
+          "to": [
+            362,
+            114
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Press & Rotate",
+      "figure": {
+        "head": [
+          256,
+          184,
+          0.96,
+          0,
+          "front",
+          1
+        ],
+        "neck": [
+          256,
+          212
+        ],
+        "torso": {
+          "canonical": "front",
+          "neck": [
+            256,
+            212
+          ],
+          "hip": [
+            256,
+            336
+          ],
+          "seated": true,
+          "pecs": true,
+          "shrugLift": 4
+        },
+        "legL": {
+          "hip": [
+            234,
+            336
+          ],
+          "knee": [
+            204,
+            370
+          ],
+          "ankle": [
+            200,
+            448
+          ],
+          "foot": [
+            176,
+            462
+          ],
+          "floorY": 462,
+          "foreshortened": true,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": 1
+        },
+        "legR": {
+          "hip": [
+            278,
+            336
+          ],
+          "knee": [
+            308,
+            370
+          ],
+          "ankle": [
+            312,
+            448
+          ],
+          "foot": [
+            336,
+            462
+          ],
+          "floorY": 462,
+          "foreshortened": true,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armL": {
+          "shoulder": [
+            217,
+            224
+          ],
+          "elbow": [
+            206,
+            162
+          ],
+          "wrist": [
+            202,
+            102
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "overhand",
+          "gripAngle": 0
+        },
+        "armR": {
+          "shoulder": [
+            295,
+            224
+          ],
+          "elbow": [
+            306,
+            162
+          ],
+          "wrist": [
+            310,
+            102
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": -1,
+          "grip": "overhand",
+          "gripAngle": 0
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 462
+        },
+        {
+          "type": "bench",
+          "view": "front",
+          "layer": "behind",
+          "x": 196,
+          "y": 366,
+          "width": 120,
+          "height": 18,
+          "legH": 78,
+          "backrestTopY": 236
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            202,
+            102
+          ],
+          "rot": 0,
+          "radius": 20,
+          "spread": 18,
+          "plateW": 12.5
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            310,
+            102
+          ],
+          "rot": 0,
+          "radius": 20,
+          "spread": 18,
+          "plateW": 12.5
+        }
+      ],
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [
+            150,
+            114
+          ],
+          "control": [
+            122,
+            178
+          ],
+          "to": [
+            150,
+            236
+          ],
+          "dashed": true
+        },
+        {
+          "type": "arc",
+          "from": [
+            362,
+            114
+          ],
+          "control": [
+            390,
+            178
+          ],
+          "to": [
+            362,
+            236
+          ],
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}

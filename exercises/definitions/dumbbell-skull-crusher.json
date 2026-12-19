@@ -1,0 +1,321 @@
+{
+  "id": "dumbbell-skull-crusher",
+  "name": "Dumbbell Skull Crusher",
+  "category": "arms",
+  "equipment": "Dumbbells & Flat Bench",
+  "frames": [
+    {
+      "label": "Lockout",
+      "figure": {
+        "head": [
+          140,
+          334,
+          0.96,
+          -86,
+          "side",
+          1
+        ],
+        "neck": [
+          168,
+          338
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            168,
+            338
+          ],
+          "hip": [
+            292,
+            340
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            290,
+            338
+          ],
+          "knee": [
+            368,
+            364
+          ],
+          "ankle": [
+            372,
+            440
+          ],
+          "foot": [
+            404,
+            454
+          ],
+          "floorY": 454,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            294,
+            342
+          ],
+          "knee": [
+            372,
+            366
+          ],
+          "ankle": [
+            378,
+            442
+          ],
+          "foot": [
+            414,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            190,
+            334
+          ],
+          "elbow": [
+            184,
+            268
+          ],
+          "wrist": [
+            182,
+            208
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": -1,
+          "grip": "neutral",
+          "palmSide": 1
+        },
+        "armL": {
+          "shoulder": [
+            188,
+            338
+          ],
+          "elbow": [
+            180,
+            272
+          ],
+          "wrist": [
+            180,
+            210
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": -1,
+          "grip": "neutral",
+          "palmSide": 1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "bench",
+          "layer": "behind",
+          "x": 112,
+          "y": 360,
+          "width": 236,
+          "height": 18,
+          "legH": 78
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            180,
+            210
+          ],
+          "rot": 0,
+          "spread": 18,
+          "radius": 20,
+          "plateW": 12.5
+        }
+      ],
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [
+            138,
+            188
+          ],
+          "control": [
+            96,
+            198
+          ],
+          "to": [
+            84,
+            246
+          ],
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "Lowered",
+      "figure": {
+        "head": [
+          140,
+          334,
+          0.96,
+          -86,
+          "side",
+          1
+        ],
+        "neck": [
+          168,
+          338
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            168,
+            338
+          ],
+          "hip": [
+            292,
+            340
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            290,
+            338
+          ],
+          "knee": [
+            368,
+            364
+          ],
+          "ankle": [
+            372,
+            440
+          ],
+          "foot": [
+            404,
+            454
+          ],
+          "floorY": 454,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            294,
+            342
+          ],
+          "knee": [
+            372,
+            366
+          ],
+          "ankle": [
+            378,
+            442
+          ],
+          "foot": [
+            414,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            190,
+            334
+          ],
+          "elbow": [
+            184,
+            268
+          ],
+          "wrist": [
+            121,
+            283
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": -1,
+          "grip": "neutral",
+          "palmSide": 1
+        },
+        "armL": {
+          "shoulder": [
+            188,
+            338
+          ],
+          "elbow": [
+            180,
+            272
+          ],
+          "wrist": [
+            119,
+            285
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": -1,
+          "grip": "neutral",
+          "palmSide": 1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "bench",
+          "layer": "behind",
+          "x": 112,
+          "y": 360,
+          "width": 236,
+          "height": 18,
+          "legH": 78
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            119,
+            285
+          ],
+          "rot": 78,
+          "spread": 18,
+          "radius": 20,
+          "plateW": 12.5
+        }
+      ],
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [
+            84,
+            246
+          ],
+          "control": [
+            96,
+            198
+          ],
+          "to": [
+            138,
+            188
+          ]
+        }
+      ]
+    }
+  ]
+}

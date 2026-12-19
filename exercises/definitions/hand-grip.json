@@ -1,0 +1,56 @@
+{
+  "id": "hand-grip",
+  "name": "Hand Grip",
+  "category": "arms",
+  "equipment": "Gripper",
+  "frames": [
+    {
+      "label": "Open",
+      "scene": "hand-gripper",
+      "params": {
+        "coil": [256, 114, 24],
+        "handleA": [194, 360],
+        "handleB": [336, 344],
+        "handleW": 18,
+        "openness": 1
+      },
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [98, 272],
+          "to": [144, 272]
+        },
+        {
+          "type": "straight",
+          "from": [430, 272],
+          "to": [384, 272]
+        }
+      ]
+    },
+    {
+      "label": "Squeeze",
+      "scene": "hand-gripper",
+      "params": {
+        "coil": [256, 114, 24],
+        "handleA": [234, 362],
+        "handleB": [274, 362],
+        "handleW": 18,
+        "openness": 0
+      },
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [160, 272],
+          "to": [114, 272],
+          "dashed": true
+        },
+        {
+          "type": "straight",
+          "from": [360, 272],
+          "to": [406, 272],
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}

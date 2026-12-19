@@ -1,0 +1,42 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer machined competition bumper plate ("O") inside adaptive safe zone -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F6F3E8"
+        android:strokeWidth="6.0"
+        android:pathData="M54,28 A26,26 0 1,0 54,80 A26,26 0 1,0 54,28 Z" />
+    <!-- 4 recessed bumper-plate cutouts -->
+    <path android:strokeColor="#1F5E48" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M54,25.5 L54,30.5" />
+    <path android:strokeColor="#1F5E48" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M54,77.5 L54,82.5" />
+    <path android:strokeColor="#1F5E48" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M25.5,54 L30.5,54" />
+    <path android:strokeColor="#1F5E48" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M77.5,54 L82.5,54" />
+    <!-- Inner slate collar ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#6CA4DB"
+        android:strokeWidth="1.8"
+        android:strokeAlpha="0.45"
+        android:pathData="M54,37.2 A16.8,16.8 0 1,0 54,70.8 A16.8,16.8 0 1,0 54,37.2 Z" />
+    <!-- Simple Warm Gold geometric dumbbell centerpiece -->
+    <group
+        android:translateX="54"
+        android:translateY="54"
+        android:scaleX="1.24"
+        android:scaleY="1.24"
+        android:rotation="-45">
+        <path android:fillColor="#143D2E" android:strokeColor="#143D2E" android:strokeWidth="4.0" android:strokeLineJoin="round" android:pathData="M-16.4,-5.5 a2.1,2.1 0 0,1 2.1,2.1 v6.8 a2.1,2.1 0 0,1 -2.1,2.1 a2.1,2.1 0 0,1 -2.1,-2.1 v-6.8 a2.1,2.1 0 0,1 2.1,-2.1 z" />
+        <path android:fillColor="#143D2E" android:strokeColor="#143D2E" android:strokeWidth="4.0" android:strokeLineJoin="round" android:pathData="M-10.0,-9.5 h0.2 a2.5,2.5 0 0,1 2.5,2.5 v14.0 a2.5,2.5 0 0,1 -2.5,2.5 h-0.2 a2.5,2.5 0 0,1 -2.5,-2.5 v-14.0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
+        <path android:fillColor="#143D2E" android:strokeColor="#143D2E" android:strokeWidth="4.0" android:strokeLineJoin="round" android:pathData="M-7.5,-2.4 h15.0 v4.8 h-15.0 z" />
+        <path android:fillColor="#143D2E" android:strokeColor="#143D2E" android:strokeWidth="4.0" android:strokeLineJoin="round" android:pathData="M9.8,-9.5 h0.2 a2.5,2.5 0 0,1 2.5,2.5 v14.0 a2.5,2.5 0 0,1 -2.5,2.5 h-0.2 a2.5,2.5 0 0,1 -2.5,-2.5 v-14.0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
+        <path android:fillColor="#143D2E" android:strokeColor="#143D2E" android:strokeWidth="4.0" android:strokeLineJoin="round" android:pathData="M16.4,-5.5 a2.1,2.1 0 0,1 2.1,2.1 v6.8 a2.1,2.1 0 0,1 -2.1,2.1 a2.1,2.1 0 0,1 -2.1,-2.1 v-6.8 a2.1,2.1 0 0,1 2.1,-2.1 z" />
+        <path android:fillColor="#EBB338" android:pathData="M-16.4,-5.5 a2.1,2.1 0 0,1 2.1,2.1 v6.8 a2.1,2.1 0 0,1 -2.1,2.1 a2.1,2.1 0 0,1 -2.1,-2.1 v-6.8 a2.1,2.1 0 0,1 2.1,-2.1 z" />
+        <path android:fillColor="#F0BC43" android:pathData="M-10.0,-9.5 h0.2 a2.5,2.5 0 0,1 2.5,2.5 v14.0 a2.5,2.5 0 0,1 -2.5,2.5 h-0.2 a2.5,2.5 0 0,1 -2.5,-2.5 v-14.0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
+        <path android:fillColor="#F4C757" android:pathData="M-7.8,-2.4 h15.6 v4.8 h-15.6 z" />
+        <path android:fillColor="#F7D06B" android:pathData="M9.8,-9.5 h0.2 a2.5,2.5 0 0,1 2.5,2.5 v14.0 a2.5,2.5 0 0,1 -2.5,2.5 h-0.2 a2.5,2.5 0 0,1 -2.5,-2.5 v-14.0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
+        <path android:fillColor="#FBDD84" android:pathData="M16.4,-5.5 a2.1,2.1 0 0,1 2.1,2.1 v6.8 a2.1,2.1 0 0,1 -2.1,2.1 a2.1,2.1 0 0,1 -2.1,-2.1 v-6.8 a2.1,2.1 0 0,1 2.1,-2.1 z" />
+    </group>
+</vector>

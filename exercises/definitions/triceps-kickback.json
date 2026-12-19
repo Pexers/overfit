@@ -1,0 +1,325 @@
+{
+  "id": "triceps-kickback",
+  "name": "Dumbbell Triceps Kickback",
+  "category": "arms",
+  "equipment": "Dumbbell & Flat Bench",
+  "frames": [
+    {
+      "label": "Hinge",
+      "figure": {
+        "head": [
+          346,
+          231,
+          0.96,
+          68,
+          "side",
+          1
+        ],
+        "neck": [
+          319,
+          240
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            319,
+            240
+          ],
+          "hip": [
+            208,
+            294
+          ],
+          "facing": 1,
+          "gluteExtra": 3
+        },
+        "armR": {
+          "shoulder": [
+            306,
+            250
+          ],
+          "elbow": [
+            293,
+            309
+          ],
+          "wrist": [
+            320,
+            358
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "flat",
+          "flatDir": 1,
+          "flatY": 360
+        },
+        "legR": {
+          "hip": [
+            212,
+            292
+          ],
+          "knee": [
+            254,
+            354
+          ],
+          "ankle": [
+            180,
+            350
+          ],
+          "foot": [
+            159,
+            365
+          ],
+          "shoeMode": "floating",
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            208,
+            294
+          ],
+          "knee": [
+            193,
+            375
+          ],
+          "ankle": [
+            154,
+            442
+          ],
+          "foot": [
+            188,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armL": {
+          "shoulder": [
+            302,
+            256
+          ],
+          "elbow": [
+            242,
+            268
+          ],
+          "wrist": [
+            245,
+            330
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": -1,
+          "grip": "neutral",
+          "palmSide": 1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "bench",
+          "layer": "behind",
+          "x": 182,
+          "y": 360,
+          "width": 236,
+          "height": 18,
+          "legH": 78
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            245,
+            330
+          ],
+          "rot": -3,
+          "spread": 18,
+          "radius": 20,
+          "plateW": 12.5
+        }
+      ],
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [
+            122,
+            330
+          ],
+          "control": [
+            106,
+            286
+          ],
+          "to": [
+            132,
+            248
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Extend",
+      "figure": {
+        "head": [
+          346,
+          231,
+          0.96,
+          68,
+          "side",
+          1
+        ],
+        "neck": [
+          319,
+          240
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            319,
+            240
+          ],
+          "hip": [
+            208,
+            294
+          ],
+          "facing": 1,
+          "gluteExtra": 3
+        },
+        "armR": {
+          "shoulder": [
+            306,
+            250
+          ],
+          "elbow": [
+            293,
+            309
+          ],
+          "wrist": [
+            320,
+            358
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "flat",
+          "flatDir": 1,
+          "flatY": 360
+        },
+        "legR": {
+          "hip": [
+            212,
+            292
+          ],
+          "knee": [
+            254,
+            354
+          ],
+          "ankle": [
+            180,
+            350
+          ],
+          "foot": [
+            159,
+            365
+          ],
+          "shoeMode": "floating",
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            208,
+            294
+          ],
+          "knee": [
+            193,
+            375
+          ],
+          "ankle": [
+            154,
+            442
+          ],
+          "foot": [
+            188,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armL": {
+          "shoulder": [
+            302,
+            256
+          ],
+          "elbow": [
+            242,
+            268
+          ],
+          "wrist": [
+            180,
+            272
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": -1,
+          "grip": "neutral",
+          "palmSide": 1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "bench",
+          "layer": "behind",
+          "x": 182,
+          "y": 360,
+          "width": 236,
+          "height": 18,
+          "legH": 78
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            180,
+            272
+          ],
+          "rot": 86,
+          "spread": 18,
+          "radius": 20,
+          "plateW": 12.5
+        }
+      ],
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [
+            128,
+            252
+          ],
+          "control": [
+            106,
+            292
+          ],
+          "to": [
+            124,
+            334
+          ],
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}

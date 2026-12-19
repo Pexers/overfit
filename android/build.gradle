@@ -1,0 +1,136 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+def keystore = file('keystore.jks')
+
+def latestGitVersion = {
+    def path = providers.environmentVariable('PATH')
+        .orElse(providers.environmentVariable('Path'))
+        .orElse('')
+        .get()
+    def git = path.split(java.util.regex.Pattern.quote(File.pathSeparator))
+        .findAll { it }
+        .collectMany { [new File(it, 'git'), new File(it, 'git.exe')] }
+        .find { it.isFile() && it.canExecute() }
+    if (!git) return null
+    def exec = providers.exec {
+        workingDir = layout.projectDirectory.asFile
+        commandLine git.absolutePath, '-c', 'safe.directory=*', 'tag', '--merged', 'HEAD', '--sort=-v:refname'
+        ignoreExitValue = true
+    }
+    if (exec.result.get().exitValue != 0) return null
+    exec.standardOutput.asText.get()
+        .readLines()
+        .collect { it.trim() }
+        .find { it ==~ /^v\d+\.\d+\.\d+$/ }
+        ?.substring(1)
+}
+
+def envVersionCode = providers.environmentVariable('VERSION_CODE')
+    .filter { !it.isBlank() }
+    .map { it.toInteger() }
+    .orNull
+def envVersionName = providers.environmentVariable('VERSION_NAME')
+    .filter { !it.isBlank() }
+    .orNull
+def gitVersion = (envVersionCode != null && envVersionName != null) ? null : latestGitVersion()
+def resolvedVersionName = envVersionName ?: gitVersion ?: '0.0.0-dev'
+def resolvedVersionCode = envVersionCode ?: (gitVersion
+    ? gitVersion.tokenize('.').collect { it.toInteger() }.with { it[0] * 1_000_000 + it[1] * 1_000 + it[2] }
+    : 1)
+
+android {
+    namespace = 'com.pexers.overfit'
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+
+    defaultConfig {
+        applicationId = 'com.pexers.overfit'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = resolvedVersionCode
+        versionName = resolvedVersionName
+        buildConfigField 'String', 'GITHUB_REPO', '"Pexers/overfit"'
+    }
+    signingConfigs {
+        release {
+            storeFile = keystore
+            storePassword = providers.environmentVariable('SIGNING_STORE_PASSWORD').orNull
+            keyAlias = providers.environmentVariable('SIGNING_KEY_ALIAS').orNull
+            keyPassword = providers.environmentVariable('SIGNING_KEY_PASSWORD').orNull
+        }
+    }
+    buildTypes {
+        release {
+            if (keystore.exists()) signingConfig = signingConfigs.release
+            minifyEnabled = true
+            shrinkResources = true
+            vcsInfo.include = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            applicationIdSuffix = '.debug'
+        }
+    }
+    dependenciesInfo {
+        // Sideloaded GitHub Releases APK does not need Google Play encrypted dependency metadata.
+        includeInApk = false
+        includeInBundle = false
+    }
+    androidResources {
+        localeFilters += ['en']
+        // Android loads catalog metadata from GeneratedExercises.kt, never assets/catalog.json.
+        ignoreAssetsPattern = 'catalog.json'
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    packaging {
+        jniLibs {
+            keepDebugSymbols += '**/libandroidx.graphics.path.so'
+        }
+        resources {
+            excludes += [
+                '/META-INF/{AL2.0,LGPL2.1}',
+                '/META-INF/androidx/**',
+                '/META-INF/*.version',
+                '/META-INF/com/android/build/gradle/app-metadata.properties',
+                '/*.properties',
+                '/DebugProbesKt.bin',
+                '/kotlin/**',
+                '/kotlin-tooling-metadata.json',
+            ]
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    // Generated 512x512 WebP exercise illustrations (from exercises/Dockerfile) are loaded lazily from assets/exercises/.
+    sourceSets.main.assets.srcDirs += rootProject.file('exercises/generated')
+    sourceSets.test.resources.srcDirs += rootProject.file('fixtures')
+    testOptions.unitTests {
+        includeAndroidResources = true
+        all {
+            jvmArgs '--enable-native-access=ALL-UNNAMED', '--sun-misc-unsafe-memory-access=allow'
+        }
+    }
+}
+
+dependencies {
+    implementation project(':shared')
+    implementation libs.core.ktx
+    implementation libs.kotlinx.coroutines.android
+    implementation libs.kotlinx.coroutines.play.services
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.material3
+    implementation libs.activity.compose
+    implementation libs.play.services.auth
+
+    testImplementation libs.junit
+    testImplementation libs.robolectric
+}

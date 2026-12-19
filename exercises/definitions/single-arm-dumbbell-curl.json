@@ -1,0 +1,320 @@
+{
+  "id": "single-arm-dumbbell-curl",
+  "name": "Single Arm Dumbbell Curl",
+  "category": "arms",
+  "equipment": "Dumbbell & Flat Bench",
+  "frames": [
+    {
+      "label": "Extended",
+      "figure": {
+        "head": [
+          276,
+          195,
+          0.96,
+          12,
+          "side",
+          1
+        ],
+        "neck": [
+          266,
+          223
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            266,
+            223
+          ],
+          "hip": [
+            240,
+            344
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            238,
+            344
+          ],
+          "knee": [
+            318,
+            360
+          ],
+          "ankle": [
+            320,
+            438
+          ],
+          "foot": [
+            354,
+            454
+          ],
+          "floorY": 454,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            242,
+            348
+          ],
+          "knee": [
+            322,
+            364
+          ],
+          "ankle": [
+            326,
+            442
+          ],
+          "foot": [
+            362,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            264,
+            242
+          ],
+          "elbow": [
+            266,
+            308
+          ],
+          "wrist": [
+            314,
+            344
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "open",
+          "palmSide": 1,
+          "free": true
+        },
+        "armL": {
+          "shoulder": [
+            260,
+            244
+          ],
+          "elbow": [
+            287,
+            304
+          ],
+          "wrist": [
+            304,
+            364
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "underhand",
+          "palmSide": 1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "bench",
+          "layer": "behind",
+          "x": 86,
+          "y": 360,
+          "width": 236,
+          "height": 18,
+          "legH": 78
+        },
+        {
+          "type": "dumbbell",
+          "layer": "front",
+          "center": [
+            304,
+            364
+          ],
+          "view": "end",
+          "radius": 20
+        }
+      ],
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [
+            368,
+            360
+          ],
+          "control": [
+            400,
+            314
+          ],
+          "to": [
+            384,
+            264
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Peak Curl",
+      "figure": {
+        "head": [
+          276,
+          195,
+          0.96,
+          12,
+          "side",
+          1
+        ],
+        "neck": [
+          266,
+          223
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            266,
+            223
+          ],
+          "hip": [
+            240,
+            344
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            238,
+            344
+          ],
+          "knee": [
+            318,
+            360
+          ],
+          "ankle": [
+            320,
+            438
+          ],
+          "foot": [
+            354,
+            454
+          ],
+          "floorY": 454,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            242,
+            348
+          ],
+          "knee": [
+            322,
+            364
+          ],
+          "ankle": [
+            326,
+            442
+          ],
+          "foot": [
+            362,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            264,
+            242
+          ],
+          "elbow": [
+            266,
+            308
+          ],
+          "wrist": [
+            314,
+            344
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "open",
+          "palmSide": 1,
+          "free": true
+        },
+        "armL": {
+          "shoulder": [
+            260,
+            244
+          ],
+          "elbow": [
+            287,
+            304
+          ],
+          "wrist": [
+            337,
+            268
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "flexed": true,
+          "grip": "underhand",
+          "palmSide": 1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "bench",
+          "layer": "behind",
+          "x": 86,
+          "y": 360,
+          "width": 236,
+          "height": 18,
+          "legH": 78
+        },
+        {
+          "type": "dumbbell",
+          "layer": "front",
+          "center": [
+            337,
+            268
+          ],
+          "view": "end",
+          "radius": 20
+        }
+      ],
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [
+            380,
+            268
+          ],
+          "control": [
+            394,
+            316
+          ],
+          "to": [
+            364,
+            364
+          ],
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}

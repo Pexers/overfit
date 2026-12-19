@@ -1,0 +1,60 @@
+services:
+  # The static web app on http://localhost:8080, built identically to GitHub Pages.
+  overfit:
+    build:
+      context: .
+      target: app
+    image: overfit
+    container_name: overfit
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  # Live web development on http://localhost:8081: edits to web/ show immediately on reload.
+  dev:
+    image: nginx:1.31-alpine
+    profiles: ["dev"]
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web:/srv/web:ro
+      - ./exercises/generated/exercises:/srv/web/exercises:ro
+
+  # Standalone Exercise Image Engine: generates 512x512 WebP illustrations + catalog.json.
+  exercises:
+    build: exercises
+    image: overfit-exercises
+    profiles: ["exercises"]
+    volumes:
+      - ./exercises:/work/exercises
+    command: ["/work/exercises/definitions", "/work/exercises/generated"]
+
+  # Web tests (compiled core, fixtures, offline shell & web wiring).
+  test:
+    build:
+      context: .
+      target: test
+    image: overfit-test
+    profiles: ["test"]
+
+  # Android toolchain with a warm Gradle daemon.
+  android:
+    build: android
+    image: overfit-android
+    profiles: ["android"]
+    init: true
+    environment:
+      - USE_SYSTEM_CA_CERTS=1
+    command: ["sleep", "infinity"]
+    working_dir: /src
+    volumes:
+      - .:/src
+      - gradle:/root/.gradle
+      - maven:/root/.m2
+      - android-home:/root/.android
+
+volumes:
+  gradle:
+  maven:
+  android-home:

@@ -1,0 +1,277 @@
+{
+  "id": "pistol-squats",
+  "name": "Pistol Squats",
+  "category": "legs",
+  "equipment": "",
+  "weighted": false,
+  "frames": [
+    {
+      "label": "Start",
+      "figure": {
+        "head": [
+          218,
+          142,
+          0.96,
+          4,
+          "side",
+          1
+        ],
+        "neck": [
+          212,
+          170
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            212,
+            170
+          ],
+          "hip": [
+            212,
+            294
+          ],
+          "facing": 1
+        },
+        "armR": {
+          "shoulder": [
+            216,
+            188
+          ],
+          "elbow": [
+            282,
+            190
+          ],
+          "wrist": [
+            344,
+            192
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "open",
+          "palmSide": 1,
+          "free": true
+        },
+        "armL": {
+          "shoulder": [
+            210,
+            190
+          ],
+          "elbow": [
+            276,
+            194
+          ],
+          "wrist": [
+            338,
+            196
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "open",
+          "palmSide": 1,
+          "free": true
+        },
+        "legR": {
+          "hip": [
+            214,
+            294
+          ],
+          "knee": [
+            279,
+            344
+          ],
+          "ankle": [
+            340,
+            392
+          ],
+          "foot": [
+            360,
+            372
+          ],
+          "shoeMode": "floating",
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            212,
+            294
+          ],
+          "knee": [
+            216,
+            376
+          ],
+          "ankle": [
+            212,
+            452
+          ],
+          "foot": [
+            248,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 466
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            128,
+            232
+          ],
+          "to": [
+            128,
+            336
+          ],
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "Bottom",
+      "figure": {
+        "head": [
+          236,
+          264,
+          0.96,
+          18,
+          "side",
+          1
+        ],
+        "neck": [
+          227,
+          291
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            227,
+            291
+          ],
+          "hip": [
+            181,
+            406
+          ],
+          "facing": 1,
+          "gluteExtra": 4
+        },
+        "armR": {
+          "shoulder": [
+            224,
+            310
+          ],
+          "elbow": [
+            290,
+            314
+          ],
+          "wrist": [
+            352,
+            316
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "open",
+          "palmSide": 1,
+          "free": true
+        },
+        "armL": {
+          "shoulder": [
+            218,
+            312
+          ],
+          "elbow": [
+            284,
+            318
+          ],
+          "wrist": [
+            346,
+            320
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "open",
+          "palmSide": 1,
+          "free": true
+        },
+        "legR": {
+          "hip": [
+            187,
+            402
+          ],
+          "knee": [
+            269,
+            408
+          ],
+          "ankle": [
+            347,
+            413
+          ],
+          "foot": [
+            357,
+            387
+          ],
+          "shoeMode": "floating",
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            181,
+            406
+          ],
+          "knee": [
+            262,
+            392
+          ],
+          "ankle": [
+            212,
+            452
+          ],
+          "foot": [
+            248,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 466
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            128,
+            356
+          ],
+          "to": [
+            128,
+            252
+          ]
+        }
+      ]
+    }
+  ]
+}

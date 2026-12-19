@@ -1,0 +1,280 @@
+{
+  "id": "close-grip-push-up",
+  "name": "Push-ups, Close Grip",
+  "category": "chest",
+  "equipment": "",
+  "weighted": false,
+  "frames": [
+    {
+      "label": "Top",
+      "figure": {
+        "head": [
+          365,
+          267,
+          0.96,
+          68,
+          "side",
+          1
+        ],
+        "neck": [
+          339,
+          277
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            339,
+            277
+          ],
+          "hip": [
+            226,
+            327
+          ],
+          "facing": 1
+        },
+        "armR": {
+          "shoulder": [
+            328,
+            286
+          ],
+          "elbow": [
+            319,
+            349
+          ],
+          "wrist": [
+            332,
+            408
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "flat",
+          "flatDir": 1,
+          "flatY": 414
+        },
+        "armL": {
+          "shoulder": [
+            322,
+            290
+          ],
+          "elbow": [
+            313,
+            351
+          ],
+          "wrist": [
+            326,
+            408
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "flat",
+          "flatDir": 1,
+          "flatY": 414
+        },
+        "legR": {
+          "hip": [
+            230,
+            323
+          ],
+          "knee": [
+            155,
+            356
+          ],
+          "ankle": [
+            84,
+            390
+          ],
+          "foot": [
+            68,
+            414
+          ],
+          "floorY": 414,
+          "shoeMode": "toePlant",
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            226,
+            327
+          ],
+          "knee": [
+            151,
+            360
+          ],
+          "ankle": [
+            80,
+            392
+          ],
+          "foot": [
+            64,
+            414
+          ],
+          "floorY": 414,
+          "shoeMode": "toePlant",
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 414
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            264,
+            212
+          ],
+          "to": [
+            264,
+            276
+          ],
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "Bottom",
+      "figure": {
+        "head": [
+          391,
+          361,
+          0.96,
+          86,
+          "side",
+          1
+        ],
+        "neck": [
+          363,
+          362
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            363,
+            362
+          ],
+          "hip": [
+            240,
+            375
+          ],
+          "facing": 1
+        },
+        "armR": {
+          "shoulder": [
+            352,
+            366
+          ],
+          "elbow": [
+            290,
+            369
+          ],
+          "wrist": [
+            336,
+            408
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "flat",
+          "flatDir": 1,
+          "flatY": 414
+        },
+        "armL": {
+          "shoulder": [
+            346,
+            370
+          ],
+          "elbow": [
+            284,
+            373
+          ],
+          "wrist": [
+            330,
+            408
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "flat",
+          "flatDir": 1,
+          "flatY": 414
+        },
+        "legR": {
+          "hip": [
+            244,
+            371
+          ],
+          "knee": [
+            162,
+            380
+          ],
+          "ankle": [
+            84,
+            390
+          ],
+          "foot": [
+            68,
+            414
+          ],
+          "floorY": 414,
+          "shoeMode": "toePlant",
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            240,
+            375
+          ],
+          "knee": [
+            158,
+            384
+          ],
+          "ankle": [
+            80,
+            392
+          ],
+          "foot": [
+            64,
+            414
+          ],
+          "floorY": 414,
+          "shoeMode": "toePlant",
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 414
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            272,
+            314
+          ],
+          "to": [
+            272,
+            248
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,323 @@
+{
+  "id": "overhead-single-arm-triceps-press",
+  "name": "Overhead Single Arm Triceps Press",
+  "category": "arms",
+  "equipment": "Dumbbell & Flat Bench",
+  "frames": [
+    {
+      "label": "Lowered",
+      "figure": {
+        "head": [
+          252,
+          192,
+          0.96,
+          4,
+          "side",
+          1
+        ],
+        "neck": [
+          246,
+          220
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            246,
+            220
+          ],
+          "hip": [
+            246,
+            344
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            244,
+            344
+          ],
+          "knee": [
+            324,
+            360
+          ],
+          "ankle": [
+            326,
+            438
+          ],
+          "foot": [
+            360,
+            454
+          ],
+          "floorY": 454,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            248,
+            348
+          ],
+          "knee": [
+            328,
+            364
+          ],
+          "ankle": [
+            332,
+            442
+          ],
+          "foot": [
+            368,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            248,
+            242
+          ],
+          "elbow": [
+            266,
+            306
+          ],
+          "wrist": [
+            322,
+            336
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "open",
+          "palmSide": 1,
+          "free": true
+        },
+        "armL": {
+          "shoulder": [
+            244,
+            244
+          ],
+          "elbow": [
+            244,
+            178
+          ],
+          "wrist": [
+            189,
+            207
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": -1,
+          "grip": "neutral",
+          "palmSide": 1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "bench",
+          "layer": "behind",
+          "x": 92,
+          "y": 360,
+          "width": 236,
+          "height": 18,
+          "legH": 78
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            189,
+            207
+          ],
+          "rot": 62,
+          "spread": 18,
+          "radius": 20,
+          "plateW": 12.5
+        }
+      ],
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [
+            150,
+            174
+          ],
+          "control": [
+            162,
+            118
+          ],
+          "to": [
+            210,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Lockout",
+      "figure": {
+        "head": [
+          252,
+          192,
+          0.96,
+          4,
+          "side",
+          1
+        ],
+        "neck": [
+          246,
+          220
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            246,
+            220
+          ],
+          "hip": [
+            246,
+            344
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            244,
+            344
+          ],
+          "knee": [
+            324,
+            360
+          ],
+          "ankle": [
+            326,
+            438
+          ],
+          "foot": [
+            360,
+            454
+          ],
+          "floorY": 454,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            248,
+            348
+          ],
+          "knee": [
+            328,
+            364
+          ],
+          "ankle": [
+            332,
+            442
+          ],
+          "foot": [
+            368,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            248,
+            242
+          ],
+          "elbow": [
+            266,
+            306
+          ],
+          "wrist": [
+            322,
+            336
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "open",
+          "palmSide": 1,
+          "free": true
+        },
+        "armL": {
+          "shoulder": [
+            244,
+            244
+          ],
+          "elbow": [
+            244,
+            178
+          ],
+          "wrist": [
+            244,
+            116
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": -1,
+          "grip": "neutral",
+          "palmSide": 1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "bench",
+          "layer": "behind",
+          "x": 92,
+          "y": 360,
+          "width": 236,
+          "height": 18,
+          "legH": 78
+        },
+        {
+          "type": "dumbbell",
+          "layer": "mid",
+          "center": [
+            244,
+            116
+          ],
+          "rot": 0,
+          "spread": 18,
+          "radius": 20,
+          "plateW": 12.5
+        }
+      ],
+      "arrows": [
+        {
+          "type": "arc",
+          "from": [
+            196,
+            106
+          ],
+          "control": [
+            158,
+            134
+          ],
+          "to": [
+            150,
+            182
+          ],
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}

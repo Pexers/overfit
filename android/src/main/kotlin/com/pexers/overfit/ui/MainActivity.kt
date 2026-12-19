@@ -1,0 +1,755 @@
+package com.pexers.overfit.ui
+
+import android.app.Activity
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import com.google.android.gms.auth.api.identity.AuthorizationResult
+import com.google.android.gms.auth.api.identity.Identity
+import com.pexers.overfit.BuildConfig
+import com.pexers.overfit.R
+import com.pexers.overfit.app
+import com.pexers.overfit.core.ActiveWorkout
+import com.pexers.overfit.core.DAYS
+import com.pexers.overfit.core.Exercise
+import com.pexers.overfit.core.OverfitDataException
+import com.pexers.overfit.core.PlannedExercise
+import com.pexers.overfit.core.QuarterHistory
+import com.pexers.overfit.core.WorkoutLog
+import com.pexers.overfit.core.WorkoutPr
+import com.pexers.overfit.core.WorkoutTemplate
+import com.pexers.overfit.core.evaluateWorkoutPrDetails
+import com.pexers.overfit.core.exportBackup
+import com.pexers.overfit.core.finishWorkout
+import com.pexers.overfit.core.latestWeightsByExercise
+import com.pexers.overfit.core.newId
+import com.pexers.overfit.core.parseBackup
+import com.pexers.overfit.core.quarterOfDate
+import com.pexers.overfit.core.startWorkout
+import com.pexers.overfit.core.toKg
+import com.pexers.overfit.data.Drive
+import com.pexers.overfit.update.AppUpdater
+import com.pexers.overfit.update.ReleaseUpdate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.DayOfWeek
+import java.time.LocalDate
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            OverfitTheme {
+                OverfitApp()
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (app.store.driveConnected) app.sync.launch()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        app.sync.flushPending()
+    }
+}
+
+private fun todayDayId(): String = when (LocalDate.now().dayOfWeek) {
+    DayOfWeek.MONDAY -> "mon"
+    DayOfWeek.TUESDAY -> "tue"
+    DayOfWeek.WEDNESDAY -> "wed"
+    DayOfWeek.THURSDAY -> "thu"
+    DayOfWeek.FRIDAY -> "fri"
+    DayOfWeek.SATURDAY -> "sat"
+    DayOfWeek.SUNDAY -> "sun"
+    else -> "mon"
+}
+
+private fun dateForWeekdayInCurrentWeek(dayId: String): String {
+    val today = LocalDate.now()
+    val todayIdx = DAYS.indexOfFirst { it.id == todayDayId() }.coerceAtLeast(0)
+    val targetIdx = DAYS.indexOfFirst { it.id == dayId }.coerceAtLeast(0)
+    return today.plusDays((targetIdx - todayIdx).toLong()).toString()
+}
+
+private data class WeightPickerRequest(
+    val title: String,
+    val currentKg: Double,
+    val onSelect: (Double) -> Unit,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OverfitApp() {
+    val context = LocalContext.current
+    val activity = context as Activity
+    val app = context.app
+    val store = app.store
+    val sync = app.sync
+    val updater = app.updater
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+
+    val plan by store.plan.collectAsState()
+    val quarters by store.quarters.collectAsState()
+    val activeWorkout by store.active.collectAsState()
+    val syncing by sync.syncing.collectAsState()
+    val storeVersion by store.version.collectAsState()
+
+    val todayIso = LocalDate.now().toString()
+    val todayDay = todayDayId()
+    val currentQuarter = quarterOfDate(todayIso)
+
+    // 3 primary menus: Plan | Train (middle & default) | Statistics
+    var tab by rememberSaveable { mutableStateOf("train") }
+    var selectedDay by rememberSaveable { mutableStateOf(activeWorkout?.day ?: todayDay) }
+
+    if (activeWorkout != null && tab != "train") {
+        tab = "train"
+    }
+
+    var editDraft by remember { mutableStateOf<WorkoutEditDraft?>(null) }
+    var pendingDiscardEditAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    var pickerWorkoutId by remember { mutableStateOf<String?>(null) }
+    var weightPickerReq by remember { mutableStateOf<WeightPickerRequest?>(null) }
+    var inspecting by remember { mutableStateOf<Exercise?>(null) }
+    var settingsOpen by remember { mutableStateOf(false) }
+    var driveOpen by remember { mutableStateOf(false) }
+
+    // Confirmation dialog states
+    var pendingDeleteLog by remember { mutableStateOf<WorkoutLog?>(null) }
+    var pendingDeleteWorkout by remember { mutableStateOf<WorkoutTemplate?>(null) }
+    var pendingRedoWorkout by remember { mutableStateOf<WorkoutTemplate?>(null) }
+    var confirmDiscard by remember { mutableStateOf(false) }
+
+    fun requestEndEdit(onProceed: () -> Unit) {
+        val draft = editDraft
+        if (draft == null || !draft.hasChanges) {
+            editDraft = null
+            onProceed()
+        } else {
+            pendingDiscardEditAction = onProceed
+        }
+    }
+
+    fun startCreateWorkoutDraft() {
+        if (editDraft?.isNew == true) return
+        val initialName = "Workout ${plan.workouts.size + 1}"
+        val created = WorkoutTemplate(id = "w_${newId()}", name = initialName, exercises = emptyList())
+        editDraft = WorkoutEditDraft(
+            workout = created,
+            assignedDays = emptySet(),
+            originalWorkout = null,
+            originalDays = emptySet(),
+            initialName = initialName,
+        )
+    }
+
+    fun startEditWorkoutDraft(wk: WorkoutTemplate) {
+        val days = plan.daysForWorkout(wk.id).toSet()
+        editDraft = WorkoutEditDraft(
+            workout = wk,
+            assignedDays = days,
+            originalWorkout = wk,
+            originalDays = days,
+            initialName = wk.name,
+        )
+    }
+
+    fun saveCurrentEditDraft() {
+        val draft = editDraft ?: return
+        val normalized = draft.workout.copy(name = draft.workout.name.trim().ifEmpty { "Workout" })
+        store.editPlan { p ->
+            var next = p.withWorkout(normalized)
+            for (d in DAYS) {
+                val cur = next.schedule[d.id].orEmpty()
+                val shouldHave = d.id in draft.assignedDays
+                val has = normalized.id in cur
+                if (shouldHave && !has) {
+                    next = next.withDaySchedule(d.id, cur + normalized.id)
+                } else if (!shouldHave && has) {
+                    next = next.withDaySchedule(d.id, cur.filterNot { it == normalized.id })
+                }
+            }
+            next
+        }
+        sync.schedulePush()
+        editDraft = null
+    }
+
+    // Auto-updater state
+    var availableUpdate by remember { mutableStateOf<ReleaseUpdate?>(null) }
+    var updateDialogOpen by remember { mutableStateOf(false) }
+    var updateDownloading by remember { mutableStateOf(false) }
+    var updateProgress by remember { mutableFloatStateOf(0f) }
+    var updateError by remember { mutableStateOf<String?>(null) }
+    var pendingApkInstall by remember { mutableStateOf<File?>(null) }
+
+    LaunchedEffect(Unit) {
+        val now = System.currentTimeMillis()
+        if (now - store.lastUpdateCheck >= AppUpdater.AUTO_CHECK_INTERVAL_MS) {
+            store.lastUpdateCheck = now
+            runCatching { updater.checkForUpdate() }.getOrNull()?.let { release ->
+                availableUpdate = release
+            }
+        }
+    }
+
+    val driveAuthLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
+        if (res.resultCode == Activity.RESULT_OK && res.data != null) {
+            runCatching { Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(res.data) }
+                .onSuccess { auth: AuthorizationResult ->
+                    store.driveConnected = true
+                    store.driveNeedsAuth = false
+                    store.syncError = null
+                    store.changed()
+                    sync.launch(initialToken = auth.accessToken)
+                }
+                .onFailure { e ->
+                    store.syncError = Drive.authError(e)
+                    store.changed()
+                }
+        } else {
+            store.syncError = "Google Drive sign-in was canceled."
+            store.changed()
+        }
+    }
+
+    fun startDriveConnect() {
+        scope.launch {
+            runCatching { Drive.authorize(activity, store.driveAccount) }
+                .onSuccess { auth ->
+                    if (auth.hasResolution() && auth.pendingIntent != null) {
+                        driveAuthLauncher.launch(IntentSenderRequest.Builder(auth.pendingIntent!!.intentSender).build())
+                    } else {
+                        store.driveConnected = true
+                        store.driveNeedsAuth = false
+                        store.syncError = null
+                        store.changed()
+                        sync.launch(initialToken = auth.accessToken)
+                    }
+                }
+                .onFailure { e ->
+                    store.syncError = Drive.authError(e)
+                    store.changed()
+                }
+        }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = exportBackup(store.plan.value, store.quarters.value, includeHistory = true)
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
+                }
+            }
+            snackbar.showSnackbar(if (result.isSuccess) "Exported Overfit JSON backup." else "Could not export backup file.")
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        ?: throw OverfitDataException("Could not read file.")
+                    parseBackup(text, currentQuarter)
+                }
+            }
+            result.onSuccess { bundle ->
+                for ((_, q) in bundle.quarters) store.saveQuarter(q)
+                store.editPlan { bundle.plan.touched() }
+                sync.schedulePush()
+                snackbar.showSnackbar("Imported ${bundle.plan.workouts.size} workouts (${bundle.quarters.size} quarter files).")
+            }.onFailure { e ->
+                snackbar.showSnackbar(e.message ?: "Not a valid Overfit backup file.")
+            }
+        }
+    }
+
+    val installPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val apk = pendingApkInstall
+        if (apk != null && AppUpdater.canInstallPackages(context)) {
+            pendingApkInstall = null
+            context.startActivity(AppUpdater.installIntent(context, apk))
+        }
+    }
+
+    fun triggerApkInstall(apkFile: File) {
+        if (AppUpdater.canInstallPackages(context)) {
+            context.startActivity(AppUpdater.installIntent(context, apkFile))
+        } else {
+            pendingApkInstall = apkFile
+            installPermLauncher.launch(AppUpdater.unknownSourcesIntent(context))
+        }
+    }
+
+    val selectedDateIso = dateForWeekdayInCurrentWeek(selectedDay)
+    val selectedDateQuarter = quarterOfDate(selectedDateIso)
+    val dayLogs = remember(quarters, selectedDateIso, selectedDateQuarter) {
+        quarters[selectedDateQuarter]
+            ?.entries
+            ?.values
+            ?.filter { it.date == selectedDateIso }
+            ?.sortedBy { it.completedAt }
+            .orEmpty()
+    }
+    val dayPrsByEntryKey = remember(quarters, dayLogs) {
+        val allQ = quarters.values.toList()
+        dayLogs.associate { it.entryKey to evaluateWorkoutPrDetails(it, allQ) }
+    }
+
+    fun launchWorkout(workout: WorkoutTemplate) {
+        if (workout.exercises.isEmpty()) {
+            scope.launch { snackbar.showSnackbar("Add at least one exercise to this workout in Plan first.") }
+            return
+        }
+        val lastWeights = latestWeightsByExercise(quarters.values.toList(), workout.exercises.mapTo(HashSet()) { it.exerciseId })
+        val started = startWorkout(workout, day = selectedDay, date = selectedDateIso, lastWeightsKg = lastWeights)
+        store.saveActiveWorkout(started)
+        tab = "train"
+    }
+
+    fun completeActiveSession(session: ActiveWorkout) {
+        try {
+            val log = finishWorkout(session)
+            val qKey = quarterOfDate(log.date)
+            val existing = store.loadQuarter(qKey) ?: QuarterHistory(qKey)
+            val prs = evaluateWorkoutPrDetails(log, quarters.values.toList())
+            val updatedQ = existing.recordWorkout(log)
+            store.saveQuarter(updatedQ)
+            store.editPlan { it.withQuarterUpdated(qKey, updatedQ.updated, currentQuarter) }
+            store.saveActiveWorkout(null)
+            sync.schedulePush()
+            scope.launch {
+                snackbar.showSnackbar(
+                    if (prs.isNotEmpty()) "Workout saved — ${prs.size} new Personal Record${if (prs.size > 1) "s" else ""}!"
+                    else "Workout saved for ${log.date}.",
+                )
+            }
+        } catch (e: OverfitDataException) {
+            scope.launch { snackbar.showSnackbar(e.message ?: "Complete at least one exercise first.") }
+        }
+    }
+
+    val locked = activeWorkout != null
+    val syncErr = remember(storeVersion, syncing) { store.syncError }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Image(painterResource(R.drawable.ic_mark), contentDescription = null, modifier = Modifier.size(28.dp))
+                        Text(
+                            buildAnnotatedString {
+                                append("Over")
+                                withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)) {
+                                    append("fit")
+                                }
+                            },
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                },
+                actions = {
+                    TextButton(onClick = { driveOpen = true }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_cloud),
+                            contentDescription = "Google Drive sync",
+                            modifier = Modifier.size(18.dp),
+                            tint = when {
+                                !store.driveConnected -> MaterialTheme.colorScheme.onSurfaceVariant
+                                syncErr != null -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.primary
+                            },
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (syncing) "Syncing" else if (store.driveConnected) "Synced" else "Sync")
+                    }
+                    IconButton(onClick = { settingsOpen = true }, enabled = !locked) {
+                        Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                NavigationBarItem(
+                    selected = tab == "plan",
+                    enabled = !locked,
+                    onClick = { if (!locked && tab != "plan") requestEndEdit { tab = "plan" } },
+                    icon = { Icon(painterResource(R.drawable.ic_plan), contentDescription = null) },
+                    label = { Text("Plan") },
+                )
+                NavigationBarItem(
+                    selected = tab == "train",
+                    onClick = { if (tab != "train") requestEndEdit { tab = "train" } },
+                    icon = { Icon(painterResource(R.drawable.ic_dumbbell), contentDescription = null) },
+                    label = { Text("Train") },
+                )
+                NavigationBarItem(
+                    selected = tab == "stats",
+                    enabled = !locked,
+                    onClick = { if (!locked && tab != "stats") requestEndEdit { tab = "stats" } },
+                    icon = { Icon(painterResource(R.drawable.ic_chart), contentDescription = null) },
+                    label = { Text("Statistics") },
+                )
+            }
+        },
+    ) { innerPadding ->
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            val pendingUpdate = availableUpdate
+            if (pendingUpdate != null && !locked) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "Overfit ${pendingUpdate.tag} available",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        TextButton(onClick = { updateDialogOpen = true }) { Text("Update") }
+                    }
+                }
+            }
+
+            when {
+                tab == "plan" && !locked -> PlanTab(
+                    plan = plan,
+                    editDraft = editDraft,
+                    onStartCreateWorkout = { requestEndEdit { startCreateWorkoutDraft() } },
+                    onStartEditWorkout = { wk -> requestEndEdit { startEditWorkoutDraft(wk) } },
+                    onUpdateDraft = { updated -> editDraft = updated },
+                    onSaveDraft = { saveCurrentEditDraft() },
+                    onDiscardDraft = { requestEndEdit {} },
+                    onDeleteWorkout = { wk -> pendingDeleteWorkout = wk },
+                    onOpenExercisePicker = { wkId -> pickerWorkoutId = wkId },
+                    onInspectExercise = { ex -> inspecting = ex },
+                    onOpenWeightPicker = { title, currentKg, onSelect ->
+                        weightPickerReq = WeightPickerRequest(title, currentKg, onSelect)
+                    },
+                )
+
+                tab == "stats" && !locked -> StatsTab(
+                    quarters = quarters,
+                    unit = plan.settings.unit,
+                    todayIso = todayIso,
+                    onDeleteLog = { log -> pendingDeleteLog = log },
+                )
+
+                else -> TrainTab(
+                    plan = plan,
+                    selectedDay = selectedDay,
+                    todayDayId = todayDay,
+                    selectedDateIso = selectedDateIso,
+                    dayLogs = dayLogs,
+                    dayPrsByEntryKey = dayPrsByEntryKey,
+                    activeWorkout = activeWorkout,
+                    onSelectDay = { selectedDay = it },
+                    onStartWorkout = { wk ->
+                        val alreadyDone = dayLogs.any { it.workoutId == wk.id }
+                        if (alreadyDone) pendingRedoWorkout = wk else launchWorkout(wk)
+                    },
+                    onUpdateActive = { store.saveActiveWorkout(it) },
+                    onFinishWorkout = { session -> completeActiveSession(session) },
+                    onDiscardWorkout = { confirmDiscard = true },
+                    onInspectExercise = { ex -> inspecting = ex },
+                    onOpenPlan = { tab = "plan" },
+                    onOpenWeightPicker = { title, currentKg, onSelect ->
+                        weightPickerReq = WeightPickerRequest(title, currentKg, onSelect)
+                    },
+                )
+            }
+        }
+    }
+
+    pickerWorkoutId?.let { wkId ->
+        ExercisePickerDialog(
+            onPick = { ex ->
+                val latestKg = if (!ex.weighted) {
+                    0.0
+                } else {
+                    latestWeightsByExercise(quarters.values.toList(), setOf(ex.id))[ex.id] ?: toKg(25.0, "lbs")
+                }
+                val added = PlannedExercise(
+                    id = newId(),
+                    exerciseId = ex.id,
+                    sets = 3,
+                    reps = 10,
+                    weightKg = latestKg,
+                )
+                val draft = editDraft
+                if (draft != null && draft.workout.id == wkId) {
+                    editDraft = draft.copy(workout = draft.workout.copy(exercises = draft.workout.exercises + added))
+                } else {
+                    store.editPlan { p ->
+                        val wk = p.workout(wkId) ?: return@editPlan p
+                        p.withWorkout(wk.copy(exercises = wk.exercises + added))
+                    }
+                    sync.schedulePush()
+                }
+                pickerWorkoutId = null
+            },
+            onDismiss = { pickerWorkoutId = null },
+        )
+    }
+
+    weightPickerReq?.let { req ->
+        WeightPickerDialog(
+            title = req.title,
+            currentKg = req.currentKg,
+            unit = plan.settings.unit,
+            onSelectKg = { kg ->
+                req.onSelect(kg)
+                weightPickerReq = null
+            },
+            onDismiss = { weightPickerReq = null },
+        )
+    }
+
+    inspecting?.let { ex ->
+        ExerciseInspectorDialog(exercise = ex, onDismiss = { inspecting = null })
+    }
+
+    if (settingsOpen) {
+        SettingsDialog(
+            unit = plan.settings.unit,
+            driveConnected = store.driveConnected,
+            appVersion = BuildConfig.VERSION_NAME,
+            onUnitChange = { u ->
+                store.editPlan { it.withUnit(u) }
+                sync.schedulePush()
+            },
+            onExportBackup = {
+                settingsOpen = false
+                exportLauncher.launch("overfit-backup-$todayIso.json")
+            },
+            onImportBackup = {
+                settingsOpen = false
+                importLauncher.launch(arrayOf("application/json", "text/plain"))
+            },
+            onOpenDrive = {
+                settingsOpen = false
+                driveOpen = true
+            },
+            onCheckUpdates = {
+                settingsOpen = false
+                scope.launch {
+                    runCatching { updater.checkForUpdate() }
+                        .onSuccess { release ->
+                            if (release != null) {
+                                availableUpdate = release
+                                updateDialogOpen = true
+                            } else {
+                                snackbar.showSnackbar("Overfit is up to date (${BuildConfig.VERSION_NAME}).")
+                            }
+                        }
+                        .onFailure { e -> snackbar.showSnackbar(e.message ?: "Could not check for updates.") }
+                }
+            },
+            onDismiss = { settingsOpen = false },
+        )
+    }
+
+    if (driveOpen) {
+        DriveSyncDialog(
+            connected = store.driveConnected,
+            syncing = syncing,
+            quarterCount = quarters.size,
+            syncError = syncErr,
+            onConnectOrSync = {
+                if (store.driveConnected && !store.driveNeedsAuth) sync.launch() else startDriveConnect()
+            },
+            onDisconnect = {
+                store.driveConnected = false
+                store.driveAccount = null
+                store.driveNeedsAuth = false
+                store.driveDirty = false
+                store.syncError = null
+                store.changed()
+                driveOpen = false
+            },
+            onDismiss = { driveOpen = false },
+        )
+    }
+
+    val upd = availableUpdate
+    if (updateDialogOpen && upd != null) {
+        UpdateDialog(
+            update = upd,
+            downloading = updateDownloading,
+            progress = updateProgress,
+            error = updateError,
+            onInstall = {
+                updateDownloading = true
+                updateProgress = 0f
+                updateError = null
+                scope.launch {
+                    runCatching {
+                        updater.downloadAndVerify(upd, File(context.cacheDir, "updates")) { frac -> updateProgress = frac }
+                    }.onSuccess { file ->
+                        updateDownloading = false
+                        updateDialogOpen = false
+                        triggerApkInstall(file)
+                    }.onFailure { e ->
+                        updateDownloading = false
+                        updateError = e.message ?: "Update download failed."
+                    }
+                }
+            },
+            onDismiss = { updateDialogOpen = false },
+        )
+    }
+
+    pendingDeleteLog?.let { log ->
+        ConfirmDialog(
+            title = "Delete \"${log.name.ifBlank { "Workout" }}\" log?",
+            message = "Remove this workout from ${log.date}? Your statistics and Google Drive history will update.",
+            confirmLabel = "Delete log",
+            onConfirm = {
+                val qKey = quarterOfDate(log.date)
+                val q = store.loadQuarter(qKey)
+                if (q != null) {
+                    val updated = q.deleteWorkout(log.entryKey)
+                    store.saveQuarter(updated)
+                    store.editPlan { it.withQuarterUpdated(qKey, updated.updated, currentQuarter) }
+                    sync.schedulePush()
+                }
+                pendingDeleteLog = null
+                scope.launch { snackbar.showSnackbar("Workout log deleted.") }
+            },
+            onDismiss = { pendingDeleteLog = null },
+        )
+    }
+
+    pendingDeleteWorkout?.let { wk ->
+        ConfirmDialog(
+            title = "Delete \"${wk.name}\"?",
+            message = "Removes this workout from your Plan and weekly schedule. Previously completed history stays safe.",
+            confirmLabel = "Delete workout",
+            onConfirm = {
+                store.editPlan { it.withoutWorkout(wk.id) }
+                sync.schedulePush()
+                if (editDraft?.workout?.id == wk.id) editDraft = null
+                pendingDeleteWorkout = null
+            },
+            onDismiss = { pendingDeleteWorkout = null },
+        )
+    }
+
+    pendingDiscardEditAction?.let { onProceed ->
+        val isNew = editDraft?.isNew == true
+        ConfirmDialog(
+            title = if (isNew) "Discard new workout?" else "Discard workout changes?",
+            message = if (isNew) {
+                "Your unsaved workout will be dropped."
+            } else {
+                "Unsaved changes to this workout will be reverted."
+            },
+            confirmLabel = "Discard",
+            onConfirm = {
+                editDraft = null
+                pendingDiscardEditAction = null
+                onProceed()
+            },
+            onDismiss = { pendingDiscardEditAction = null },
+        )
+    }
+
+    pendingRedoWorkout?.let { wk ->
+        ConfirmDialog(
+            title = "Redo \"${wk.name}\"?",
+            message = "Finishing again will overwrite this workout’s log for $selectedDateIso while keeping other workouts done that day.",
+            confirmLabel = "Start workout",
+            destructive = false,
+            onConfirm = {
+                pendingRedoWorkout = null
+                launchWorkout(wk)
+            },
+            onDismiss = { pendingRedoWorkout = null },
+        )
+    }
+
+    if (confirmDiscard) {
+        ConfirmDialog(
+            title = "Discard active workout?",
+            message = "Your in-progress sets will be cleared and nothing will be saved to history.",
+            confirmLabel = "Discard workout",
+            onConfirm = {
+                store.saveActiveWorkout(null)
+                confirmDiscard = false
+            },
+            onDismiss = { confirmDiscard = false },
+        )
+    }
+}

@@ -1,0 +1,11 @@
+.git
+node_modules
+android
+**/build
+.gradle
+.kotlin
+local.properties
+web/core
+web/exercises
+exercises/generated
+.github

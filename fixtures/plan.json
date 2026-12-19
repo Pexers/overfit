@@ -1,0 +1,65 @@
+{
+  "version": 2,
+  "updated": "2026-12-18T18:00:00.000Z",
+  "settings": {
+    "unit": "kg"
+  },
+  "workouts": [
+    {
+      "id": "wk_push_forearms",
+      "name": "Push & Forearms",
+      "exercises": [
+        { "id": "ex000001", "exerciseId": "close-grip-push-up", "sets": 1, "reps": 50, "weightKg": 0 },
+        { "id": "ex000002", "exerciseId": "incline-dumbbell-bench-press", "sets": 3, "reps": 10, "weightKg": 25 },
+        { "id": "ex000003", "exerciseId": "arnold-press", "sets": 3, "reps": 10, "weightKg": 17.5 },
+        { "id": "ex000004", "exerciseId": "dumbbell-lateral-raise", "sets": 3, "reps": 18, "weightKg": 7.5 },
+        { "id": "ex000005", "exerciseId": "arm-wrestling-rising", "sets": 3, "reps": 15, "weightKg": 20 },
+        { "id": "ex000006", "exerciseId": "hand-grip", "sets": 4, "reps": 12, "weightKg": 0 }
+      ]
+    },
+    {
+      "id": "wk_triceps_core",
+      "name": "Upper Triceps & Core",
+      "exercises": [
+        { "id": "ex000007", "exerciseId": "bench-press", "sets": 4, "reps": 8, "weightKg": 85 },
+        { "id": "ex000008", "exerciseId": "dumbbell-skull-crusher", "sets": 3, "reps": 10, "weightKg": 15 },
+        { "id": "ex000009", "exerciseId": "triceps-kickback", "sets": 3, "reps": 12, "weightKg": 12.5 },
+        { "id": "ex000010", "exerciseId": "decline-crunches", "sets": 3, "reps": 18, "weightKg": 0 },
+        { "id": "ex000011", "exerciseId": "side-hip-raise", "sets": 2, "reps": 30, "weightKg": 0 }
+      ]
+    },
+    {
+      "id": "wk_pull_legs",
+      "name": "Back, Legs & Biceps",
+      "exercises": [
+        { "id": "ex000012", "exerciseId": "bent-over-barbell-row", "sets": 3, "reps": 10, "weightKg": 75 },
+        { "id": "ex000013", "exerciseId": "deadlift", "sets": 3, "reps": 5, "weightKg": 145 },
+        { "id": "ex000014", "exerciseId": "barbell-squat", "sets": 4, "reps": 6, "weightKg": 115 },
+        { "id": "ex000015", "exerciseId": "pistol-squats", "sets": 2, "reps": 12, "weightKg": 0 },
+        { "id": "ex000016", "exerciseId": "barbell-curl", "sets": 3, "reps": 10, "weightKg": 37.5 },
+        { "id": "ex000017", "exerciseId": "hammer-curl", "sets": 3, "reps": 10, "weightKg": 17.5 }
+      ]
+    },
+    {
+      "id": "wk_grip_finisher",
+      "name": "Grip & Arms Finisher",
+      "exercises": [
+        { "id": "ex000018", "exerciseId": "bench-press", "sets": 2, "reps": 10, "weightKg": 75 },
+        { "id": "ex000019", "exerciseId": "arm-wrestling-pronation", "sets": 3, "reps": 15, "weightKg": 17.5 },
+        { "id": "ex000020", "exerciseId": "barbell-curl", "sets": 3, "reps": 10, "weightKg": 35 }
+      ]
+    }
+  ],
+  "schedule": {
+    "mon": ["wk_push_forearms"],
+    "tue": ["wk_triceps_core"],
+    "wed": ["wk_pull_legs"],
+    "thu": ["wk_push_forearms"],
+    "fri": ["wk_triceps_core", "wk_grip_finisher"],
+    "sat": ["wk_pull_legs"],
+    "sun": []
+  },
+  "quarters": {
+    "2026-Q4": "2026-12-18T18:30:00.000Z"
+  }
+}

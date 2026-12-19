@@ -1,0 +1,51 @@
+{
+  "id": "arm-wrestling-pronation",
+  "name": "Pronation",
+  "category": "arms",
+  "equipment": "Belt & Plates",
+  "frames": [
+    {
+      "label": "Supinated",
+      "scene": "arm-wrestling",
+      "params": {
+        "mode": "pronation",
+        "pronated": false,
+        "plateY": 432,
+        "plateR": 38,
+        "plateCount": 2
+      },
+      "arrows": [
+        {
+          "type": "rotate",
+          "center": [238, 212],
+          "rx": 24,
+          "ry": 50,
+          "startDeg": 106,
+          "endDeg": -96
+        }
+      ]
+    },
+    {
+      "label": "Pronated",
+      "scene": "arm-wrestling",
+      "params": {
+        "mode": "pronation",
+        "pronated": true,
+        "plateY": 384,
+        "plateR": 38,
+        "plateCount": 2
+      },
+      "arrows": [
+        {
+          "type": "rotate",
+          "center": [238, 208],
+          "rx": 24,
+          "ry": 50,
+          "startDeg": -96,
+          "endDeg": 106,
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}

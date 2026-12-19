@@ -1,0 +1,44 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="30dp"
+    android:height="30dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Forest Pine rounded emblem tile -->
+    <path
+        android:fillColor="#1C5642"
+        android:pathData="M16,0 h32 a16,16 0 0,1 16,16 v32 a16,16 0 0,1 -16,16 h-32 a16,16 0 0,1 -16,-16 v-32 a16,16 0 0,1 16,-16 z" />
+    <!-- Outer competition bumper plate ("O") -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F6F3E8"
+        android:strokeWidth="4.9"
+        android:pathData="M32,11 A21,21 0 1,0 32,53 A21,21 0 1,0 32,11 Z" />
+    <!-- Four machined grip notches -->
+    <path android:strokeColor="#184938" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M32,9.4 L32,13.6" />
+    <path android:strokeColor="#184938" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M32,50.4 L32,54.6" />
+    <path android:strokeColor="#184938" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M9.4,32 L13.6,32" />
+    <path android:strokeColor="#184938" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M50.4,32 L54.6,32" />
+    <!-- Subtle inner collar ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#6CA4DB"
+        android:strokeWidth="1.4"
+        android:strokeAlpha="0.4"
+        android:pathData="M32,18.4 A13.6,13.6 0 1,0 32,45.6 A13.6,13.6 0 1,0 32,18.4 Z" />
+    <!-- Simple Warm Gold geometric dumbbell centerpiece -->
+    <group
+        android:translateX="32"
+        android:translateY="32"
+        android:rotation="-45">
+        <path android:fillColor="#143D2E" android:strokeColor="#143D2E" android:strokeWidth="4.0" android:strokeLineJoin="round" android:pathData="M-16.4,-5.5 a2.1,2.1 0 0,1 2.1,2.1 v6.8 a2.1,2.1 0 0,1 -2.1,2.1 a2.1,2.1 0 0,1 -2.1,-2.1 v-6.8 a2.1,2.1 0 0,1 2.1,-2.1 z" />
+        <path android:fillColor="#143D2E" android:strokeColor="#143D2E" android:strokeWidth="4.0" android:strokeLineJoin="round" android:pathData="M-10.0,-9.5 h0.2 a2.5,2.5 0 0,1 2.5,2.5 v14.0 a2.5,2.5 0 0,1 -2.5,2.5 h-0.2 a2.5,2.5 0 0,1 -2.5,-2.5 v-14.0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
+        <path android:fillColor="#143D2E" android:strokeColor="#143D2E" android:strokeWidth="4.0" android:strokeLineJoin="round" android:pathData="M-7.5,-2.4 h15.0 v4.8 h-15.0 z" />
+        <path android:fillColor="#143D2E" android:strokeColor="#143D2E" android:strokeWidth="4.0" android:strokeLineJoin="round" android:pathData="M9.8,-9.5 h0.2 a2.5,2.5 0 0,1 2.5,2.5 v14.0 a2.5,2.5 0 0,1 -2.5,2.5 h-0.2 a2.5,2.5 0 0,1 -2.5,-2.5 v-14.0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
+        <path android:fillColor="#143D2E" android:strokeColor="#143D2E" android:strokeWidth="4.0" android:strokeLineJoin="round" android:pathData="M16.4,-5.5 a2.1,2.1 0 0,1 2.1,2.1 v6.8 a2.1,2.1 0 0,1 -2.1,2.1 a2.1,2.1 0 0,1 -2.1,-2.1 v-6.8 a2.1,2.1 0 0,1 2.1,-2.1 z" />
+        <path android:fillColor="#EBB338" android:pathData="M-16.4,-5.5 a2.1,2.1 0 0,1 2.1,2.1 v6.8 a2.1,2.1 0 0,1 -2.1,2.1 a2.1,2.1 0 0,1 -2.1,-2.1 v-6.8 a2.1,2.1 0 0,1 2.1,-2.1 z" />
+        <path android:fillColor="#F0BC43" android:pathData="M-10.0,-9.5 h0.2 a2.5,2.5 0 0,1 2.5,2.5 v14.0 a2.5,2.5 0 0,1 -2.5,2.5 h-0.2 a2.5,2.5 0 0,1 -2.5,-2.5 v-14.0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
+        <path android:fillColor="#F4C757" android:pathData="M-7.8,-2.4 h15.6 v4.8 h-15.6 z" />
+        <path android:fillColor="#F7D06B" android:pathData="M9.8,-9.5 h0.2 a2.5,2.5 0 0,1 2.5,2.5 v14.0 a2.5,2.5 0 0,1 -2.5,2.5 h-0.2 a2.5,2.5 0 0,1 -2.5,-2.5 v-14.0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
+        <path android:fillColor="#FBDD84" android:pathData="M16.4,-5.5 a2.1,2.1 0 0,1 2.1,2.1 v6.8 a2.1,2.1 0 0,1 -2.1,2.1 a2.1,2.1 0 0,1 -2.1,-2.1 v-6.8 a2.1,2.1 0 0,1 2.1,-2.1 z" />
+    </group>
+</vector>

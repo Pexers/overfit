@@ -1,0 +1,401 @@
+{
+  "id": "high-incline-dumbbell-bench-press",
+  "name": "High Incline Dumbbell Bench Press",
+  "category": "chest",
+  "equipment": "Dumbbells & High Incline Bench",
+  "group": "dumbbell-bench-press",
+  "groupOrder": 4,
+  "frames": [
+    {
+      "label": "Bottom",
+      "figure": {
+        "head": [
+          177,
+          211,
+          0.96,
+          -32,
+          "side",
+          1
+        ],
+        "neck": [
+          192,
+          236
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            192,
+            236
+          ],
+          "hip": [
+            264,
+            338
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            260,
+            336
+          ],
+          "knee": [
+            338,
+            353
+          ],
+          "ankle": [
+            342,
+            440
+          ],
+          "foot": [
+            374,
+            454
+          ],
+          "floorY": 454,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            264,
+            338
+          ],
+          "knee": [
+            342,
+            355
+          ],
+          "ankle": [
+            346,
+            442
+          ],
+          "foot": [
+            380,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            208,
+            246
+          ],
+          "elbow": [
+            216,
+            306
+          ],
+          "wrist": [
+            242,
+            250
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": -1,
+          "grip": "overhand",
+          "palmSide": 1
+        },
+        "armL": {
+          "shoulder": [
+            204,
+            250
+          ],
+          "elbow": [
+            212,
+            310
+          ],
+          "wrist": [
+            238,
+            252
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": -1,
+          "grip": "overhand",
+          "palmSide": 1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "inclineBench",
+          "layer": "behind",
+          "thickness": 18,
+          "rail": [
+            110,
+            326
+          ],
+          "legs": [
+            144,
+            300
+          ],
+          "backrest": [
+            [
+              154,
+              236
+            ],
+            [
+              242,
+              361
+            ]
+          ],
+          "seat": [
+            [
+              250,
+              374
+            ],
+            [
+              326,
+              363
+            ]
+          ],
+          "brace": [
+            [
+              198,
+              310
+            ],
+            [
+              156,
+              380
+            ]
+          ],
+          "seatStrut": [
+            [
+              300,
+              380
+            ],
+            [
+              300,
+              368
+            ]
+          ],
+          "floorY": 456
+        },
+        {
+          "type": "dumbbell",
+          "layer": "front",
+          "center": [
+            238,
+            252
+          ],
+          "view": "end",
+          "radius": 20
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            254,
+            208
+          ],
+          "to": [
+            254,
+            128
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Lockout",
+      "figure": {
+        "head": [
+          177,
+          211,
+          0.96,
+          -32,
+          "side",
+          1
+        ],
+        "neck": [
+          192,
+          236
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            192,
+            236
+          ],
+          "hip": [
+            264,
+            338
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            260,
+            336
+          ],
+          "knee": [
+            338,
+            353
+          ],
+          "ankle": [
+            342,
+            440
+          ],
+          "foot": [
+            374,
+            454
+          ],
+          "floorY": 454,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            264,
+            338
+          ],
+          "knee": [
+            342,
+            355
+          ],
+          "ankle": [
+            346,
+            442
+          ],
+          "foot": [
+            380,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            208,
+            246
+          ],
+          "elbow": [
+            224,
+            186
+          ],
+          "wrist": [
+            230,
+            124
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": -1,
+          "grip": "overhand",
+          "palmSide": 1
+        },
+        "armL": {
+          "shoulder": [
+            204,
+            250
+          ],
+          "elbow": [
+            220,
+            188
+          ],
+          "wrist": [
+            226,
+            126
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": -1,
+          "grip": "overhand",
+          "palmSide": 1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "inclineBench",
+          "layer": "behind",
+          "thickness": 18,
+          "rail": [
+            110,
+            326
+          ],
+          "legs": [
+            144,
+            300
+          ],
+          "backrest": [
+            [
+              154,
+              236
+            ],
+            [
+              242,
+              361
+            ]
+          ],
+          "seat": [
+            [
+              250,
+              374
+            ],
+            [
+              326,
+              363
+            ]
+          ],
+          "brace": [
+            [
+              198,
+              310
+            ],
+            [
+              156,
+              380
+            ]
+          ],
+          "seatStrut": [
+            [
+              300,
+              380
+            ],
+            [
+              300,
+              368
+            ]
+          ],
+          "floorY": 456
+        },
+        {
+          "type": "dumbbell",
+          "layer": "front",
+          "center": [
+            226,
+            126
+          ],
+          "view": "end",
+          "radius": 20
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            276,
+            136
+          ],
+          "to": [
+            276,
+            216
+          ],
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}

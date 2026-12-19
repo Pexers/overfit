@@ -1,0 +1,435 @@
+{
+  "id": "neck-cervical-retraction",
+  "name": "Neck Cervical Retraction",
+  "category": "back",
+  "equipment": "Elastic Band",
+  "frames": [
+    {
+      "label": "Forward",
+      "figure": {
+        "head": [
+          260,
+          192,
+          0.96,
+          6,
+          "side",
+          1
+        ],
+        "neck": [
+          246,
+          220
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            246,
+            220
+          ],
+          "hip": [
+            246,
+            344
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            244,
+            344
+          ],
+          "knee": [
+            324,
+            360
+          ],
+          "ankle": [
+            326,
+            438
+          ],
+          "foot": [
+            360,
+            454
+          ],
+          "floorY": 454,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            248,
+            348
+          ],
+          "knee": [
+            328,
+            364
+          ],
+          "ankle": [
+            332,
+            442
+          ],
+          "foot": [
+            368,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            248,
+            240
+          ],
+          "elbow": [
+            308,
+            258
+          ],
+          "wrist": [
+            365,
+            237
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "fist",
+          "palmSide": 1,
+          "free": true
+        },
+        "armL": {
+          "shoulder": [
+            244,
+            244
+          ],
+          "elbow": [
+            304,
+            262
+          ],
+          "wrist": [
+            362,
+            238
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "fist",
+          "palmSide": 1,
+          "free": true
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "bench",
+          "layer": "behind",
+          "x": 92,
+          "y": 360,
+          "width": 236,
+          "height": 18,
+          "legH": 78
+        },
+        {
+          "type": "band",
+          "layer": "mid",
+          "topEdge": [
+            [
+              243,
+              186
+            ],
+            [
+              258,
+              190
+            ],
+            [
+              308,
+              211
+            ],
+            [
+              362,
+              231
+            ]
+          ],
+          "botEdge": [
+            [
+              242,
+              198
+            ],
+            [
+              258,
+              202
+            ],
+            [
+              306,
+              221
+            ],
+            [
+              361,
+              241
+            ]
+          ],
+          "tails": [
+            [
+              [
+                365,
+                244
+              ],
+              [
+                368,
+                264
+              ],
+              [
+                360,
+                284
+              ]
+            ],
+            [
+              [
+                370,
+                242
+              ],
+              [
+                377,
+                260
+              ],
+              [
+                372,
+                278
+              ]
+            ]
+          ],
+          "width": 10
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            282,
+            134
+          ],
+          "to": [
+            228,
+            134
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Retract",
+      "figure": {
+        "head": [
+          242,
+          192,
+          0.96,
+          0,
+          "side",
+          1
+        ],
+        "neck": [
+          246,
+          220
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            246,
+            220
+          ],
+          "hip": [
+            246,
+            344
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            244,
+            344
+          ],
+          "knee": [
+            324,
+            360
+          ],
+          "ankle": [
+            326,
+            438
+          ],
+          "foot": [
+            360,
+            454
+          ],
+          "floorY": 454,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            248,
+            348
+          ],
+          "knee": [
+            328,
+            364
+          ],
+          "ankle": [
+            332,
+            442
+          ],
+          "foot": [
+            368,
+            456
+          ],
+          "floorY": 456,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            248,
+            240
+          ],
+          "elbow": [
+            308,
+            258
+          ],
+          "wrist": [
+            365,
+            237
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "fist",
+          "palmSide": 1,
+          "free": true
+        },
+        "armL": {
+          "shoulder": [
+            244,
+            244
+          ],
+          "elbow": [
+            304,
+            262
+          ],
+          "wrist": [
+            362,
+            238
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "fist",
+          "palmSide": 1,
+          "free": true
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 456
+        },
+        {
+          "type": "bench",
+          "layer": "behind",
+          "x": 92,
+          "y": 360,
+          "width": 236,
+          "height": 18,
+          "legH": 78
+        },
+        {
+          "type": "band",
+          "layer": "mid",
+          "topEdge": [
+            [
+              226,
+              186
+            ],
+            [
+              242,
+              191
+            ],
+            [
+              302,
+              211
+            ],
+            [
+              362,
+              231
+            ]
+          ],
+          "botEdge": [
+            [
+              225,
+              198
+            ],
+            [
+              242,
+              203
+            ],
+            [
+              300,
+              221
+            ],
+            [
+              361,
+              241
+            ]
+          ],
+          "tails": [
+            [
+              [
+                365,
+                244
+              ],
+              [
+                368,
+                264
+              ],
+              [
+                360,
+                284
+              ]
+            ],
+            [
+              [
+                370,
+                242
+              ],
+              [
+                377,
+                260
+              ],
+              [
+                372,
+                278
+              ]
+            ]
+          ],
+          "width": 10
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            228,
+            134
+          ],
+          "to": [
+            282,
+            134
+          ],
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}
