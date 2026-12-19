@@ -3,6 +3,7 @@ package com.pexers.overfit.ui
 import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,6 +11,7 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -77,6 +80,8 @@ import com.pexers.overfit.core.quarterOfDate
 import com.pexers.overfit.core.startWorkout
 import com.pexers.overfit.core.toKg
 import com.pexers.overfit.data.Drive
+import com.pexers.overfit.data.THEME_DARK
+import com.pexers.overfit.data.THEME_LIGHT
 import com.pexers.overfit.update.AppUpdater
 import com.pexers.overfit.update.ReleaseUpdate
 import kotlinx.coroutines.Dispatchers
@@ -91,7 +96,31 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            OverfitTheme {
+            val themeMode by app.store.theme.collectAsState()
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (themeMode) {
+                THEME_DARK -> true
+                THEME_LIGHT -> false
+                else -> systemDark
+            }
+            DisposableEffect(darkTheme) {
+                val lightScrim = android.graphics.Color.TRANSPARENT
+                val darkFallbackScrim = android.graphics.Color.argb(0x80, 0x1B, 0x1B, 0x1B)
+                enableEdgeToEdge(
+                    statusBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(lightScrim, darkFallbackScrim)
+                    },
+                    navigationBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(lightScrim, darkFallbackScrim)
+                    },
+                )
+                onDispose {}
+            }
+            OverfitTheme(darkTheme = darkTheme) {
                 OverfitApp()
             }
         }
@@ -147,6 +176,7 @@ private fun OverfitApp() {
     val plan by store.plan.collectAsState()
     val quarters by store.quarters.collectAsState()
     val activeWorkout by store.active.collectAsState()
+    val darkTheme = LocalOverfitDarkTheme.current
     val syncing by sync.syncing.collectAsState()
     val storeVersion by store.version.collectAsState()
 
@@ -583,9 +613,11 @@ private fun OverfitApp() {
 
     if (settingsOpen) {
         SettingsDialog(
+            darkTheme = darkTheme,
             unit = plan.settings.unit,
             driveConnected = store.driveConnected,
             appVersion = BuildConfig.VERSION_NAME,
+            onDarkThemeChange = { store.setTheme(if (it) THEME_DARK else THEME_LIGHT) },
             onUnitChange = { u ->
                 store.editPlan { it.withUnit(u) }
                 sync.schedulePush()

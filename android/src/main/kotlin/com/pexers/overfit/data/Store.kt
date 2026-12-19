@@ -19,6 +19,16 @@ import kotlinx.coroutines.flow.update
 import java.io.File
 import java.io.FileNotFoundException
 
+const val THEME_LIGHT = "light"
+const val THEME_DARK = "dark"
+val THEMES: List<String> = listOf(THEME_LIGHT, THEME_DARK)
+
+fun normalizeTheme(raw: String?): String? = when (raw) {
+    THEME_LIGHT -> THEME_LIGHT
+    THEME_DARK -> THEME_DARK
+    else -> null
+}
+
 /** Device-local storage: synced overfit.json plan, quarterly history files, active workout, and sync flags. */
 class Store(context: Context) {
     private val planFile = AtomicFile(File(context.filesDir, PLAN_FILE))
@@ -35,8 +45,19 @@ class Store(context: Context) {
     private val _active = MutableStateFlow(readActiveWorkout())
     val active: StateFlow<ActiveWorkout?> = _active.asStateFlow()
 
+    private val _theme = MutableStateFlow(normalizeTheme(prefs.getString("theme", null)))
+    val theme: StateFlow<String?> = _theme.asStateFlow()
+
     private val _version = MutableStateFlow(0)
     val version: StateFlow<Int> = _version.asStateFlow()
+
+    fun setTheme(mode: String?) {
+        val clean = normalizeTheme(mode)
+        prefs.edit {
+            if (clean == null) remove("theme") else putString("theme", clean)
+        }
+        _theme.value = clean
+    }
 
     fun editPlan(change: (Plan) -> Plan) = synchronized(this) {
         val next = change(_plan.value)

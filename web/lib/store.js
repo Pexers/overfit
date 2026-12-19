@@ -4,6 +4,7 @@ import { cleanPlan, cleanQuarter, cleanActiveWorkout, emptyPlan } from '../core/
 const PLAN_KEY = 'overfit:plan';
 const QUARTER_PREFIX = 'overfit:history:';
 const ACTIVE_KEY = 'overfit:active';
+const THEME_KEY = 'overfit:theme';
 const SYNCED_KEY = 'overfit:synced';
 const CONNECTED_KEY = 'overfit:drive-connected';
 const DIRTY_KEY = 'overfit:drive-dirty';
@@ -103,3 +104,26 @@ export const setDirty = (v) => (v ? localStorage.setItem(DIRTY_KEY, '1') : local
 
 export const getLastSync = () => Number(localStorage.getItem(LAST_SYNC_KEY) || 0);
 export const setLastSync = (ms) => localStorage.setItem(LAST_SYNC_KEY, String(ms));
+
+export const THEMES = ['light', 'dark'];
+
+export function getTheme() {
+  try {
+    const v = localStorage.getItem(THEME_KEY);
+    return v === 'light' || v === 'dark' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setTheme(mode) {
+  try {
+    if (mode === 'light' || mode === 'dark') {
+      localStorage.setItem(THEME_KEY, mode);
+    } else {
+      localStorage.removeItem(THEME_KEY);
+    }
+  } catch {
+    // Ignore storage quota / privacy mode failures
+  }
+}

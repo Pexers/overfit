@@ -1,7 +1,6 @@
 package com.pexers.overfit.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,7 +58,7 @@ fun ExerciseProgressChart(
     val surface = MaterialTheme.colorScheme.surfaceContainer
     val ink = MaterialTheme.colorScheme.onSurface
     val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val gold = if (isSystemInDarkTheme()) OverfitGoldDark else OverfitGoldLight
+    val gold = if (LocalOverfitDarkTheme.current) OverfitGoldDark else OverfitGoldLight
 
     val isRepsMode = remember(weightless, points) { weightless || points.all { it.maxWeightKg <= 0.0 } }
     val values = remember(points, unit, metric, isRepsMode) {

@@ -221,6 +221,19 @@ test('web store caches quarters in memory and refreshes on storage invalidation'
 
   store.removeQuarter('2026-Q4');
   assert.equal(store.loadQuarter('2026-Q4'), null);
+
+  assert.equal(store.getTheme(), null);
+  store.setTheme('dark');
+  assert.equal(store.getTheme(), 'dark');
+  store.setTheme('light');
+  assert.equal(store.getTheme(), 'light');
+  store.setTheme(null);
+  assert.equal(store.getTheme(), null);
+  assert.equal(backing.has('overfit:theme'), false);
+  store.setTheme('system');
+  assert.equal(store.getTheme(), null);
+  store.setTheme('invalid-value');
+  assert.equal(store.getTheme(), null);
 });
 
 test('exercise engine scene registry validates full-body and close-up definitions and rejects invalid scenes/params', () => {

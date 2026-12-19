@@ -6,9 +6,13 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+
+val LocalOverfitDarkTheme = staticCompositionLocalOf { false }
 
 /**
  * PostHog-inspired warm beige editorial palette paired with Deep Forest Pine, Warm Gold, and Slate Blue.
@@ -24,7 +28,7 @@ val OverfitTodayBorderLight = Color(0xFFC7BE99)
 val OverfitTodayBgDark = Color(0xFF262A22)
 val OverfitTodayBorderDark = Color(0xFF5A5336)
 
-val OverfitArtBg = Color(0xFF161917)
+val OverfitArtBg = Color(0xFF151817)
 
 val LightColors = lightColorScheme(
     primary = Color(0xFF1F5E48),
@@ -90,10 +94,15 @@ private val OverfitTypography = Base.copy(
 )
 
 @Composable
-fun OverfitTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
-        typography = OverfitTypography,
-        content = content,
-    )
+fun OverfitTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalOverfitDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            typography = OverfitTypography,
+            content = content,
+        )
+    }
 }

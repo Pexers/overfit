@@ -18,6 +18,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -56,9 +57,12 @@ class DriveAndStoreTest {
 
         val active = startWorkout(push, day = "fri", date = "2026-12-18", startedAt = 1_797_610_000_000L)
         store.saveActiveWorkout(active)
+        assertNull(store.theme.value)
+        store.setTheme(THEME_DARK)
 
         val reloaded = Store(ctx)
         assertEquals(UNIT_LBS, reloaded.plan.value.settings.unit)
+        assertEquals(THEME_DARK, reloaded.theme.value)
         assertEquals(listOf("mon", "fri"), reloaded.plan.value.daysForWorkout("wk_push"))
         assertEquals(
             85.0,
@@ -67,6 +71,9 @@ class DriveAndStoreTest {
         )
         assertNotNull(reloaded.active.value)
         assertEquals("wk_push", reloaded.active.value!!.workoutId)
+
+        reloaded.setTheme("unknown")
+        assertNull(reloaded.theme.value)
     }
 
     @Test

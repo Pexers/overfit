@@ -1024,6 +1024,32 @@ function openInspectDialog(ex) {
   $('inspect-dialog').showModal();
 }
 
+const THEME_OPTIONS = [
+  { id: 'light', label: 'Light mode', icon: 'i-sun' },
+  { id: 'dark', label: 'Dark mode', icon: 'i-moon' },
+];
+
+const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+
+function resolvedTheme(mode = store.getTheme()) {
+  if (mode === 'light' || mode === 'dark') return mode;
+  return darkMedia.matches ? 'dark' : 'light';
+}
+
+function applyTheme(mode = store.getTheme()) {
+  const activeTheme = resolvedTheme(mode);
+  const dark = activeTheme === 'dark';
+  document.documentElement.dataset.theme = activeTheme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#141614' : '#EFEFE8');
+  return activeTheme;
+}
+
+function setThemeMode(mode) {
+  store.setTheme(mode);
+  applyTheme(mode);
+}
+
 function setWeightUnit(nextUnit) {
   if (editingWorkoutId && editSnapshot) {
     editSnapshot.plan = { ...editSnapshot.plan, settings: { ...editSnapshot.plan.settings, unit: nextUnit } };
@@ -1040,11 +1066,29 @@ function setWeightUnit(nextUnit) {
 }
 
 function openSettingsDialog() {
+  const currentTheme = resolvedTheme();
+  $('s-theme').replaceChildren(
+    ...THEME_OPTIONS.map((opt) =>
+      h('button', {
+        type: 'button',
+        class: `theme-btn${currentTheme === opt.id ? ' active' : ''}`,
+        'aria-label': opt.label,
+        title: opt.label,
+        'aria-pressed': String(currentTheme === opt.id),
+        onClick: () => {
+          setThemeMode(opt.id);
+          openSettingsDialog();
+        },
+      }, svgIcon(opt.icon)),
+    ),
+  );
+
   const u = unit();
   $('s-unit').replaceChildren(
     h('button', {
       type: 'button',
       class: `choice-btn${u === 'kg' ? ' active' : ''}`,
+      'aria-pressed': String(u === 'kg'),
       onClick: () => {
         setWeightUnit('kg');
         openSettingsDialog();
@@ -1053,6 +1097,7 @@ function openSettingsDialog() {
     h('button', {
       type: 'button',
       class: `choice-btn${u === 'lbs' ? ' active' : ''}`,
+      'aria-pressed': String(u === 'lbs'),
       onClick: () => {
         setWeightUnit('lbs');
         openSettingsDialog();
@@ -2317,12 +2362,20 @@ function bindEvents() {
     });
   }
 
+  // Follow OS theme changes until the user picks Light or Dark explicitly
+  darkMedia.addEventListener('change', () => {
+    applyTheme();
+    if ($('settings-dialog').open) openSettingsDialog();
+  });
+
   // Sync across tabs in the same browser
   window.addEventListener('storage', (ev) => {
     store.invalidateCache(ev.key);
+    applyTheme();
     plan = store.loadPlan();
     active = store.loadActiveWorkout();
     updateDriveButton();
+    if ($('settings-dialog').open) openSettingsDialog();
     if ($('drive-dialog').open) openDriveDialog();
     render();
   });
@@ -2340,6 +2393,7 @@ function bindEvents() {
 }
 
 async function boot() {
+  applyTheme();
   bindEvents();
   try {
     const cfg = await import('./config.js');

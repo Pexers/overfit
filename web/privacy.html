@@ -5,8 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Privacy · Overfit</title>
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#EFEFE8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#141614" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#EFEFE8">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('overfit:theme'); } catch (_) {}
+      var d = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = d ? 'dark' : 'light';
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.content = d ? '#141614' : '#EFEFE8';
+    })();
+  </script>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>

@@ -9,7 +9,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -240,7 +239,7 @@ private fun TrainWorkoutCard(
     onStart: (() -> Unit)?,
     onInspectExercise: (Exercise) -> Unit,
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalOverfitDarkTheme.current
     val gold = if (dark) OverfitGoldDark else OverfitGoldLight
     val prByEx = remember(prs) { prs.associateBy { it.exerciseId } }
 
@@ -381,7 +380,7 @@ private fun ActiveWorkoutView(
     onInspectExercise: (Exercise) -> Unit,
     onOpenWeightPicker: (title: String, currentKg: Double, onSelect: (Double) -> Unit) -> Unit,
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalOverfitDarkTheme.current
     val gold = if (dark) OverfitGoldDark else OverfitGoldLight
 
     // Timer is hidden by default and only shown when tapped.

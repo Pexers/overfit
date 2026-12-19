@@ -3,7 +3,6 @@ package com.pexers.overfit.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,7 +69,7 @@ fun StatsTab(
     var quarterFilter by rememberSaveable { mutableStateOf("all") }
     var historyPage by rememberSaveable { mutableIntStateOf(1) }
 
-    val dark = isSystemInDarkTheme()
+    val dark = LocalOverfitDarkTheme.current
     val gold = if (dark) OverfitGoldDark else OverfitGoldLight
     val goldSoft = if (dark) OverfitGoldSoftDark else OverfitGoldSoftLight
 
