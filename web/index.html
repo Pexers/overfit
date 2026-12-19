@@ -113,10 +113,10 @@
 
   <!-- Exercise Picker Dialog -->
   <dialog id="picker-dialog" class="dialog wide fixed-h">
-    <form method="dialog">
+    <form method="dialog" novalidate>
       <header class="dialog-head">
         <h2>Add exercise</h2>
-        <button class="icon-btn" value="close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+        <button class="icon-btn" value="close" formnovalidate aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
       </header>
       <div class="picker-search">
         <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
@@ -130,19 +130,19 @@
 
   <!-- Weight Preset & Custom Input Dialog -->
   <dialog id="weight-dialog" class="dialog wide fixed-h">
-    <form method="dialog">
+    <form method="dialog" novalidate>
       <header class="dialog-head">
         <div>
           <h2 id="weight-dialog-title">Select weight</h2>
           <p id="weight-dialog-sub" class="muted small"></p>
         </div>
-        <button class="icon-btn" value="close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+        <button class="icon-btn" value="close" formnovalidate aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
       </header>
       <div class="custom-weight-bar">
         <label class="custom-weight-field" for="custom-weight-input">
           <span class="field-caption">Custom weight</span>
           <div class="custom-weight-row">
-            <input id="custom-weight-input" type="number" min="0" max="1000" step="0.5" placeholder="0">
+            <input id="custom-weight-input" type="number" inputmode="decimal" min="0" max="1000" step="any" placeholder="0">
             <span id="custom-weight-unit" class="unit-tag">kg</span>
             <button id="custom-weight-apply" class="btn primary" type="button">Apply</button>
           </div>
