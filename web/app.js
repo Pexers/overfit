@@ -1128,6 +1128,17 @@ function openInspectDialog(ex) {
   $('inspect-dialog').showModal();
 }
 
+function openImageZoom(file, alt, caption = '') {
+  if (!file) return;
+  const img = $('zoom-img');
+  img.src = `exercises/${file}`;
+  img.alt = alt || '';
+  const cap = $('zoom-caption');
+  cap.textContent = caption;
+  cap.hidden = !caption;
+  $('zoom-dialog').showModal();
+}
+
 const THEME_OPTIONS = [
   { id: 'light', label: 'Light mode', icon: 'i-sun' },
   { id: 'dark', label: 'Dark mode', icon: 'i-moon' },
@@ -1512,17 +1523,36 @@ function renderActiveWorkout() {
     idx,
   );
   const isFinalStep = nextUndoneAfter === -1;
-  const nextMeta = nextUndoneAfter !== -1 ? exercise(active.exercises[nextUndoneAfter].exerciseId) : null;
   const activeSetCount = ex.sets.filter((s) => !s.skipped).length;
 
   const slideClass = activeTransition === 'next' ? ' slide-next' : activeTransition === 'prev' ? ' slide-prev' : '';
   activeTransition = null;
 
-  const completeCaption = isFinalStep
-    ? 'Finish workout'
-    : activeSetCount === 0
-      ? `Skip to ${nextMeta?.name || 'next exercise'}`
-      : `Next · ${nextMeta?.name || 'next exercise'}`;
+  const completeLabel = isFinalStep ? 'Finish workout' : 'Complete exercise';
+
+  // Horizontal swipe gesture on the active exercise stage to switch exercises.
+  let swipeStartX = 0;
+  let swipeStartY = 0;
+  let swipeTracking = false;
+  const onStageTouchStart = (ev) => {
+    if (totalEx <= 1 || ev.touches.length !== 1) return;
+    const t = ev.touches[0];
+    swipeStartX = t.clientX;
+    swipeStartY = t.clientY;
+    swipeTracking = true;
+  };
+  const onStageTouchEnd = (ev) => {
+    if (!swipeTracking || !ev.changedTouches.length) return;
+    swipeTracking = false;
+    const t = ev.changedTouches[0];
+    const dx = t.clientX - swipeStartX;
+    const dy = t.clientY - swipeStartY;
+    if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0 && idx < totalEx - 1) goToActiveExercise(idx + 1);
+      else if (dx > 0 && idx > 0) goToActiveExercise(idx - 1);
+    }
+  };
+  const onStageTouchCancel = () => { swipeTracking = false; };
 
   return [
     // Compact top bar: workout name + hidden-by-default tap-to-reveal timer + quiet controls.
@@ -1597,14 +1627,20 @@ function renderActiveWorkout() {
         : null,
     ),
 
-    // Single focused exercise stage with smooth slide transition.
-    h('section', { class: `train-stage${slideClass}`, 'aria-label': meta?.name || ex.exerciseId },
+    // Single focused exercise stage with smooth slide transition and horizontal swipe navigation.
+    h('section', {
+      class: `train-stage${slideClass}`,
+      'aria-label': meta?.name || ex.exerciseId,
+      onTouchstart: onStageTouchStart,
+      onTouchend: onStageTouchEnd,
+      onTouchcancel: onStageTouchCancel,
+    },
       h('header', { class: 'train-ex-head' },
         h('h1', { class: 'train-ex-name' }, meta?.name || ex.exerciseId),
         buildTaxonomy(meta),
       ),
 
-      // Both movement images shown clearly side by side.
+      // Both movement images shown clearly side by side — tapping zooms that single frame.
       meta?.frames?.length
         ? h('div', { class: 'train-frames' },
           ...meta.frames.map((frame, fIdx) => h(
@@ -1612,8 +1648,8 @@ function renderActiveWorkout() {
             {
               type: 'button',
               class: 'train-frame',
-              title: `Inspect ${meta.name}`,
-              onClick: () => openInspectDialog(meta),
+              title: `Zoom ${frame.label}`,
+              onClick: () => openImageZoom(frame.file, `${meta.name} — ${frame.label}`, `${fIdx + 1}. ${frame.label}`),
             },
             h('img', { src: `exercises/${frame.file}`, alt: `${meta.name} — ${frame.label}` }),
             h('span', { class: 'train-frame-caption' }, `${fIdx + 1}. ${frame.label}`),
@@ -1718,10 +1754,10 @@ function renderActiveWorkout() {
         h('button', {
           type: 'button',
           class: `complete-check-btn${ex.done ? ' completed' : ''}`,
-          'aria-label': completeCaption,
+          'aria-label': completeLabel,
           onClick: handleCompleteCurrentExercise,
         }, svgIcon('i-check', 'complete-check-icon')),
-        h('span', { class: 'complete-check-caption' }, completeCaption),
+        isFinalStep ? h('span', { class: 'complete-check-caption' }, 'Finish workout') : null,
         activeSetCount === 0
           ? h('span', { class: 'muted small' }, 'All sets skipped — this exercise will not be logged')
           : null,
@@ -2462,6 +2498,9 @@ function bindEvents() {
     $('drive-dialog').close();
     showBanner('Disconnected from Google Drive.');
   });
+
+  // Close single-image zoom lightbox on click anywhere.
+  $('zoom-dialog').addEventListener('click', () => $('zoom-dialog').close());
 
   // Close blurred modal dialogs when clicking outside the dialog box.
   for (const dlg of document.querySelectorAll('dialog.dialog')) {

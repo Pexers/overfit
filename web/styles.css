@@ -1266,7 +1266,7 @@ body.is-training .shell {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--border);
   flex-shrink: 0;
@@ -1849,6 +1849,46 @@ dialog.dialog.fixed-h form {
   font-size: 0.84rem;
   font-weight: 700;
   color: var(--muted);
+  text-align: center;
+}
+
+/* Single-Image Zoom Lightbox */
+.zoom-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: visible;
+  cursor: zoom-out;
+}
+.zoom-dialog::backdrop {
+  background: rgba(15, 18, 17, 0.78);
+  backdrop-filter: blur(4px);
+}
+.zoom-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.zoom-figure img {
+  width: min(512px, calc(100vw - 32px), calc(100dvh - 88px));
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--art-bg);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  display: block;
+}
+.zoom-figure figcaption {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #f4f3ec;
   text-align: center;
 }
 

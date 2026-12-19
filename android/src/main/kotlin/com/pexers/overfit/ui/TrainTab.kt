@@ -9,6 +9,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -103,7 +105,6 @@ fun TrainTab(
             onUpdateActive = onUpdateActive,
             onFinish = onFinishWorkout,
             onDiscard = onDiscardWorkout,
-            onInspectExercise = onInspectExercise,
             onOpenWeightPicker = onOpenWeightPicker,
         )
         return
@@ -382,7 +383,6 @@ private fun ActiveWorkoutView(
     onUpdateActive: (ActiveWorkout) -> Unit,
     onFinish: (ActiveWorkout) -> Unit,
     onDiscard: () -> Unit,
-    onInspectExercise: (Exercise) -> Unit,
     onOpenWeightPicker: (title: String, currentKg: Double, onSelect: (Double) -> Unit) -> Unit,
 ) {
     val dark = LocalOverfitDarkTheme.current
@@ -391,6 +391,7 @@ private fun ActiveWorkoutView(
 
     // Timer is hidden by default and only shown when tapped.
     var timerVisible by remember(active.startedAt) { mutableStateOf(false) }
+    var zoomedFrame by remember { mutableStateOf<Pair<String, String>?>(null) }
     var elapsedSec by remember(active.startedAt) {
         mutableLongStateOf(((System.currentTimeMillis() - active.startedAt) / 1000L).coerceAtLeast(0L))
     }
@@ -582,10 +583,30 @@ private fun ActiveWorkoutView(
             }
         }
 
-        // Borderless full-height focused exercise stage — no outer box, everything fits without scrolling.
+        // Borderless full-height focused exercise stage — swipe horizontally to switch exercises.
         AnimatedContent(
             targetState = idx,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .pointerInput(active, idx, totalEx) {
+                    if (totalEx <= 1) return@pointerInput
+                    var dragTotal = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragTotal = 0f },
+                        onDragCancel = { dragTotal = 0f },
+                        onHorizontalDrag = { _, dragAmount -> dragTotal += dragAmount },
+                        onDragEnd = {
+                            val thresholdPx = 56.dp.toPx()
+                            if (dragTotal <= -thresholdPx && idx < totalEx - 1) {
+                                onUpdateActive(active.copy(currentIndex = idx + 1))
+                            } else if (dragTotal >= thresholdPx && idx > 0) {
+                                onUpdateActive(active.copy(currentIndex = idx - 1))
+                            }
+                            dragTotal = 0f
+                        },
+                    )
+                },
             transitionSpec = {
                 if (targetState >= initialState) {
                     (slideInHorizontally { it / 4 } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 } + fadeOut())
@@ -598,13 +619,8 @@ private fun ActiveWorkoutView(
             val ex = active.exercises[targetIdx]
             val meta = exerciseById(ex.exerciseId)
             val activeSetCount = ex.sets.count { !it.skipped }
-            val nextForTarget = nextUndoneExcluding(targetIdx)
-            val nextName = nextForTarget?.let { exerciseById(active.exercises[it].exerciseId)?.name } ?: "next exercise"
-            val completeCaption = when {
-                nextForTarget == null -> "Finish workout"
-                activeSetCount == 0 -> "Skip to $nextName"
-                else -> "Next · $nextName"
-            }
+            val isTargetFinal = nextUndoneExcluding(targetIdx) == null
+            val completeLabel = if (isTargetFinal) "Finish workout" else "Complete exercise"
 
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -626,7 +642,7 @@ private fun ActiveWorkoutView(
                     }
                 }
 
-                // Both movement frames shown side by side with bounded height so sets & CTA stay on screen
+                // Both movement frames shown side by side — tapping zooms that single frame.
                 if (meta != null && meta.frames.isNotEmpty()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -634,7 +650,9 @@ private fun ActiveWorkoutView(
                     ) {
                         for ((fIdx, frame) in meta.frames.withIndex()) {
                             Column(
-                                modifier = Modifier.weight(1f).clickable { onInspectExercise(meta) },
+                                modifier = Modifier.weight(1f).clickable {
+                                    zoomedFrame = frame.file to "${fIdx + 1}. ${frame.label}"
+                                },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
@@ -901,7 +919,7 @@ private fun ActiveWorkoutView(
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Surface(
                         shape = CircleShape,
@@ -924,18 +942,20 @@ private fun ActiveWorkoutView(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 painterResource(R.drawable.ic_check),
-                                contentDescription = completeCaption,
+                                contentDescription = completeLabel,
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(28.dp),
                             )
                         }
                     }
-                    Text(
-                        completeCaption,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    if (isTargetFinal) {
+                        Text(
+                            "Finish workout",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                     if (activeSetCount == 0) {
                         Text(
                             "All sets skipped — this exercise will not be logged",
@@ -946,5 +966,13 @@ private fun ActiveWorkoutView(
                 }
             }
         }
+    }
+
+    zoomedFrame?.let { (file, caption) ->
+        ImageZoomDialog(
+            file = file,
+            caption = caption,
+            onDismiss = { zoomedFrame = null },
+        )
     }
 }
