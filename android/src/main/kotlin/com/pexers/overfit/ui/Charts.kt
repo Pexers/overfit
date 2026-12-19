@@ -41,8 +41,8 @@ fun ExerciseProgressChart(
     points: List<ExercisePoint>,
     unit: String,
     metric: ChartMetric,
-    weightless: Boolean = false,
     modifier: Modifier = Modifier,
+    weightless: Boolean = false,
 ) {
     if (points.isEmpty()) {
         Text(

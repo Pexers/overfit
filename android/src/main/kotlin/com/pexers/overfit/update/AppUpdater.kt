@@ -2,9 +2,9 @@ package com.pexers.overfit.update
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import com.pexers.overfit.core.isNewerVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -185,7 +185,7 @@ class AppUpdater(
 
         fun unknownSourcesIntent(context: Context): Intent = Intent(
             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-            Uri.parse("package:${context.packageName}"),
+            "package:${context.packageName}".toUri(),
         )
 
         fun installIntent(context: Context, apkFile: File): Intent {

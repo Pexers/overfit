@@ -7,7 +7,7 @@ COPY exercises/definitions ./definitions
 RUN node /engine/generate.mjs /engine/definitions /out
 
 # Shared Kotlin Multiplatform core: JVM tests + Kotlin/JS compilation.
-FROM eclipse-temurin:25-jdk AS core
+FROM eclipse-temurin:27-jdk AS core
 WORKDIR /src
 COPY --chmod=755 gradlew ./
 COPY gradle ./gradle

@@ -1,5 +1,5 @@
 # Android build environment (JDK + SDK). The repo is mounted at /src, see compose.yaml.
-FROM eclipse-temurin:25-jdk
+FROM eclipse-temurin:27-jdk
 ENV ANDROID_HOME=/opt/android-sdk
 ENV PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
 RUN if [ "$(dpkg --print-architecture)" = "arm64" ]; then \
@@ -14,6 +14,6 @@ RUN if [ "$(dpkg --print-architecture)" = "arm64" ]; then \
  && unzip -q /tmp/tools.zip -d /tmp/tools && mkdir -p $ANDROID_HOME/cmdline-tools \
  && mv /tmp/tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest && rm -rf /tmp/tools /tmp/tools.zip \
  && echo --no-metrics > /root/.androidrc \
- && android --sdk=$ANDROID_HOME sdk install platforms/android-37.2 build-tools/36.0.0 platform-tools > /dev/null \
+ && android --sdk=$ANDROID_HOME sdk install platforms/android-37.2 build-tools/37.0.0 platform-tools > /dev/null \
  && rm -rf /root/.android
 WORKDIR /src
