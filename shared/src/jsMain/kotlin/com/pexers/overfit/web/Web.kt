@@ -6,10 +6,9 @@ import com.pexers.overfit.core.DAYS
 import com.pexers.overfit.core.EXERCISES
 import com.pexers.overfit.core.HISTORY_VERSION
 import com.pexers.overfit.core.MAX_EXERCISES_PER_WORKOUT
-import com.pexers.overfit.core.MAX_HISTORY_QUARTERS
-import com.pexers.overfit.core.MAX_HISTORY_YEARS
 import com.pexers.overfit.core.MAX_REPS
 import com.pexers.overfit.core.MAX_SETS_PER_EXERCISE
+import com.pexers.overfit.core.MAX_WORKOUTS
 import com.pexers.overfit.core.IMAGES_PER_EXERCISE
 import com.pexers.overfit.core.PLAN_SORT_OPTIONS
 import com.pexers.overfit.core.PLAN_VERSION
@@ -24,6 +23,7 @@ import com.pexers.overfit.core.dateOfEntryKey
 import com.pexers.overfit.core.evaluateWorkoutPrDetails
 import com.pexers.overfit.core.exerciseById
 import com.pexers.overfit.core.exportBackup
+import com.pexers.overfit.core.exportSharedWorkouts
 import com.pexers.overfit.core.finishWorkout
 import com.pexers.overfit.core.formatPlannedSetsSummary
 import com.pexers.overfit.core.formatVolume
@@ -35,6 +35,7 @@ import com.pexers.overfit.core.isQuarterWithinRetention
 import com.pexers.overfit.core.latestWeightsByExercise
 import com.pexers.overfit.core.mergePlan
 import com.pexers.overfit.core.mergeQuarterHistory
+import com.pexers.overfit.core.mergeSharedWorkouts
 import com.pexers.overfit.core.newId
 import com.pexers.overfit.core.normalizeActiveWorkout
 import com.pexers.overfit.core.normalizePlan
@@ -95,12 +96,6 @@ fun weightBands(): dynamic = toJs(WEIGHT_BANDS.map { it.toMap() })
 fun weightPresetFor(weightKg: Double): dynamic = weightPresetForKg(weightKg)?.let { toJs(it.toMap()) }
 
 @JsExport
-fun maxHistoryYears(): Int = MAX_HISTORY_YEARS
-
-@JsExport
-fun maxHistoryQuarters(): Int = MAX_HISTORY_QUARTERS
-
-@JsExport
 fun imagesPerExercise(): Int = IMAGES_PER_EXERCISE
 
 @JsExport
@@ -108,6 +103,9 @@ fun maxSetsPerExercise(): Int = MAX_SETS_PER_EXERCISE
 
 @JsExport
 fun maxExercisesPerWorkout(): Int = MAX_EXERCISES_PER_WORKOUT
+
+@JsExport
+fun maxWorkouts(): Int = MAX_WORKOUTS
 
 @JsExport
 fun plannedSetsSummary(setsRaw: dynamic): String {
@@ -292,12 +290,32 @@ fun createBackupJson(planRaw: dynamic, quartersRaw: dynamic, includeHistory: Boo
 }
 
 @JsExport
+fun createShareJson(planRaw: dynamic, workoutId: String? = null): String {
+    val plan = normalizePlan(fromJs(planRaw))
+    return exportSharedWorkouts(plan, workoutId)
+}
+
+@JsExport
+fun addSharedWorkouts(existingPlanRaw: dynamic, sharedPlanRaw: dynamic): dynamic {
+    val existing = normalizePlan(fromJs(existingPlanRaw))
+    val shared = normalizePlan(fromJs(sharedPlanRaw))
+    return toJs(mergeSharedWorkouts(existing, shared).toMap())
+}
+
+@JsExport
+fun duplicatePlanWorkout(planRaw: dynamic, workoutId: String): dynamic {
+    val plan = normalizePlan(fromJs(planRaw))
+    return toJs(plan.duplicateWorkout(workoutId).toMap())
+}
+
+@JsExport
 fun importBackupJson(jsonText: String, currentQuarter: String): dynamic {
     val bundle = parseBackup(jsonText, currentQuarter)
     return toJs(
         mapOf(
             "plan" to bundle.plan.toMap(),
             "quarters" to bundle.quarters.mapValues { (_, q) -> q.toMap() },
+            "isShared" to bundle.isShared,
         ),
     )
 }

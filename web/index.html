@@ -65,7 +65,6 @@
     <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19h16M7 15l4-4 3 3 5-6"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><polygon points="7,5 19,12 7,19" fill="currentColor" stroke="none"/></symbol>
-    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
@@ -74,6 +73,8 @@
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h8M16 6h4M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="14" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="7" y="9" width="14" height="12" rx="2"/><path d="M5 15H4a1 1 0 01-1-1V5a2 2 0 012-2h9a1 1 0 011 1v1"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 7h11M4 12h8M4 17h5M18 7v10M15 14l3 3 3-3"/></symbol>
@@ -84,7 +85,6 @@
     <symbol id="i-skip" viewBox="0 0 24 24"><polygon points="5,6 13,12 5,18" fill="currentColor" stroke="none"/><path d="M17 6v12"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a4.5 4.5 0 010 9H12"/></symbol>
     <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 01-10 0V4zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M5.28 5.28l1.42 1.42M17.3 17.3l1.42 1.42M2.5 12h2M19.5 12h2M5.28 18.72l1.42-1.42M17.3 6.7l1.42-1.42"/></symbol>
@@ -96,9 +96,9 @@
     <div class="bar-in">
       <div class="brand"><svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg><span>Over<b>fit</b></span></div>
       <nav class="top-nav" aria-label="Primary">
-        <button id="nav-plan" class="nav-tab" type="button"><svg class="icon"><use href="#i-plan"/></svg><span>Plan</span></button>
-        <button id="nav-train" class="nav-tab active" type="button"><svg class="icon"><use href="#i-dumbbell"/></svg><span>Train</span></button>
-        <button id="nav-stats" class="nav-tab" type="button"><svg class="icon"><use href="#i-chart"/></svg><span>Statistics</span></button>
+        <button id="nav-plan" aria-label="Plan" class="nav-tab" type="button"><svg class="icon"><use href="#i-plan"/></svg><span>Plan</span></button>
+        <button id="nav-train" aria-label="Train" class="nav-tab active" type="button"><svg class="icon"><use href="#i-dumbbell"/></svg><span>Train</span></button>
+        <button id="nav-stats" aria-label="Statistics" class="nav-tab" type="button"><svg class="icon"><use href="#i-chart"/></svg><span>Statistics</span></button>
       </nav>
       <div class="bar-actions">
         <button id="drive-btn" class="btn sync" type="button"><svg class="icon"><use href="#i-cloud"/></svg><span id="drive-label">Sync</span></button>
@@ -193,7 +193,7 @@
       </div>
       <div class="setting">
         <span class="setting-label">Backup &amp; restore</span>
-        <p class="muted small">Export your workouts, weekly schedule, and quarterly history to JSON, or import a backup file anytime.</p>
+        <p class="muted small">Save your workouts, weekly schedule, and workout history to a file, or restore them from a backup.</p>
         <div class="row-actions">
           <button id="s-export" class="btn" type="button"><svg class="icon"><use href="#i-download"/></svg>Export JSON</button>
           <button id="s-import" class="btn" type="button"><svg class="icon"><use href="#i-upload"/></svg>Import JSON</button>
@@ -201,7 +201,7 @@
       </div>
       <div id="s-drive-section" class="setting">
         <span class="setting-label">Google Drive sync</span>
-        <p class="muted small">Sync your plan and quarterly history shards privately in your Drive app folder.</p>
+        <p class="muted small">Keep your workouts and history backed up privately in your own Google Drive.</p>
         <div class="row-actions">
           <button id="s-drive-open" class="btn" type="button"><svg class="icon"><use href="#i-cloud"/></svg><span id="s-drive-btn-label">Manage Drive sync</span></button>
         </div>
@@ -226,7 +226,7 @@
         <h2>Google Drive sync</h2>
         <button class="icon-btn" value="close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
       </header>
-      <p class="muted">Sync your workouts and quarterly history files in a private app folder inside your Google Drive.</p>
+      <p class="muted">Sync your workouts and workout history in a private app folder inside your Google Drive.</p>
       <div class="status-card">
         <div class="status-row">
           <span class="status-label">Status</span>
@@ -247,6 +247,42 @@
         <button id="drive-close" class="btn" value="close">Close</button>
         <button id="drive-disconnect" class="btn danger" type="button">Disconnect</button>
         <button id="drive-connect" class="btn primary" type="button">Connect</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Workout Options Dialog (Duplicate & Share) -->
+  <dialog id="share-dialog" class="dialog">
+    <form method="dialog">
+      <header class="dialog-head">
+        <h2 id="share-dialog-title">Workout options</h2>
+        <button class="icon-btn" value="close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="share-options">
+        <button id="share-duplicate" class="share-option" type="button">
+          <svg class="icon"><use href="#i-copy"/></svg>
+          <span class="share-option-body">
+            <strong>Duplicate workout</strong>
+            <span class="muted small">Create a copy you can customize independently</span>
+          </span>
+        </button>
+        <button id="share-single" class="share-option" type="button">
+          <svg class="icon"><use href="#i-share"/></svg>
+          <span class="share-option-body">
+            <strong id="share-single-title"></strong>
+            <span id="share-single-sub" class="muted small"></span>
+          </span>
+        </button>
+        <button id="share-all" class="share-option" type="button">
+          <svg class="icon"><use href="#i-plan"/></svg>
+          <span class="share-option-body">
+            <strong>Share full workout plan</strong>
+            <span id="share-all-sub" class="muted small"></span>
+          </span>
+        </button>
+      </div>
+      <footer class="dialog-foot">
+        <button class="btn" value="close">Cancel</button>
       </footer>
     </form>
   </dialog>

@@ -1,9 +1,9 @@
 // Local browser persistence for Overfit plan, quarterly history shards, active workout, and Drive flags.
 import { cleanPlan, cleanQuarter, cleanActiveWorkout, emptyPlan } from '../core/overfit.mjs';
 
-const PLAN_KEY = 'overfit:plan';
+export const PLAN_KEY = 'overfit:plan';
 const QUARTER_PREFIX = 'overfit:history:';
-const ACTIVE_KEY = 'overfit:active';
+export const ACTIVE_KEY = 'overfit:active';
 const THEME_KEY = 'overfit:theme';
 const SYNCED_KEY = 'overfit:synced';
 const CONNECTED_KEY = 'overfit:drive-connected';
@@ -34,6 +34,8 @@ export function savePlan(plan) {
   localStorage.setItem(PLAN_KEY, JSON.stringify(clean));
   return clean;
 }
+
+export const isDataKey = (key) => key === PLAN_KEY || key === ACTIVE_KEY || key.startsWith(QUARTER_PREFIX);
 
 export function listQuarterKeys() {
   const keys = [];
@@ -104,8 +106,6 @@ export const setDirty = (v) => (v ? localStorage.setItem(DIRTY_KEY, '1') : local
 
 export const getLastSync = () => Number(localStorage.getItem(LAST_SYNC_KEY) || 0);
 export const setLastSync = (ms) => localStorage.setItem(LAST_SYNC_KEY, String(ms));
-
-export const THEMES = ['light', 'dark'];
 
 export function getTheme() {
   try {

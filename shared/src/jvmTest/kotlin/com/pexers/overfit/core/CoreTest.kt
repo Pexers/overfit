@@ -17,12 +17,17 @@ class CoreTest {
 
     @Test
     fun generatedCatalogContainsTwentySevenExercisesWithTwoFramesAndGroupedAngles() {
-        assertEquals(26, EXERCISES.size)
+        assertEquals(27, EXERCISES.size)
         for (ex in EXERCISES) {
             assertEquals(IMAGES_PER_EXERCISE, ex.frames.size, "Exercise ${ex.id} must have exactly 2 frames")
             assertTrue(CATEGORIES.any { it.id == ex.category }, "Category ${ex.category}")
             assertNotNull(exerciseById(ex.id))
         }
+        val rdl = exerciseById("romanian-deadlift")!!
+        assertEquals("Romanian Deadlift", rdl.name)
+        assertEquals("legs", rdl.category)
+        assertEquals("Barbell", rdl.equipment)
+        assertTrue(rdl.weighted)
         assertFailsWith<IllegalArgumentException> {
             Exercise("bad", "Bad", "chest", "Barbell", listOf(ExerciseFrame("Only one", "x.webp")))
         }
@@ -67,7 +72,7 @@ class CoreTest {
     @Test
     fun searchExerciseGroupsCollapsesGroupedExercisesAndFiltersByQueryAndCategory() {
         val allGroups = searchExerciseGroups("", "all")
-        assertEquals(23, allGroups.size) // 22 ungrouped + 1 group of 4 bench angles = 23 picker cards
+        assertEquals(24, allGroups.size) // 23 ungrouped + 1 group of 4 bench angles = 24 picker cards
         val dbCard = allGroups.first { it.id == "dumbbell-bench-press" }
         assertEquals(4, dbCard.exercises.size)
         assertEquals("flat-dumbbell-bench-press", dbCard.exercises.first().id)
@@ -406,7 +411,6 @@ class CoreTest {
         val stats = computeStats(listOf(baseQuarter), range = RANGE_1Y, today = "2026-12-18")
         assertEquals(13, stats.totalWorkouts)
         assertEquals(12, stats.activeDays)
-        assertEquals(1, stats.quarterCount)
         assertEquals(4, stats.currentStreakWeeks)
         assertEquals(6, stats.categories.size) // all 6 body-part categories represented
         assertTrue(stats.totalVolumeKg > 25000.0)
@@ -489,16 +493,62 @@ class CoreTest {
     }
 
     @Test
-    fun backupExportAndImportSupportsFullBundleAndPlanOnlyJson() {
+    fun backupExportAndImportSupportsFullBundlePlanOnlyAndSharedWorkouts() {
         val json = exportBackup(basePlan, mapOf("2026-Q4" to baseQuarter), includeHistory = true)
         val restored = parseBackup(json, currentQuarter = "2026-Q4")
+        assertFalse(restored.isShared)
         assertEquals(basePlan.workouts, restored.plan.workouts)
         assertEquals(basePlan.schedule, restored.plan.schedule)
         assertEquals(baseQuarter.entries, restored.quarters["2026-Q4"]!!.entries)
 
         val planOnly = parseBackup(basePlan.encode(), currentQuarter = "2026-Q4")
+        assertFalse(planOnly.isShared)
         assertEquals(basePlan.workouts, planOnly.plan.workouts)
         assertTrue(planOnly.quarters.isEmpty())
+
+        // Sharing a single workout exports only that workout and its weekdays, with zero history/quarters.
+        val singleShareJson = exportSharedWorkouts(basePlan, workoutId = "wk_push_forearms")
+        assertFalse(singleShareJson.contains("2026-Q4"))
+        assertFalse(singleShareJson.contains("\"history\""))
+        val parsedSingle = parseBackup(singleShareJson, currentQuarter = "2026-Q4")
+        assertTrue(parsedSingle.isShared)
+        assertTrue(parsedSingle.quarters.isEmpty())
+        assertTrue(parsedSingle.plan.quarterUpdated.isEmpty())
+        assertEquals(listOf("wk_push_forearms"), parsedSingle.plan.workouts.map { it.id })
+        assertEquals(listOf("mon", "thu"), parsedSingle.plan.daysForWorkout("wk_push_forearms"))
+
+        // Sharing the full plan exports all workouts and schedule without history/statistics.
+        val fullShareJson = exportSharedWorkouts(basePlan, workoutId = null)
+        assertFalse(fullShareJson.contains("2026-Q4"))
+        val parsedFull = parseBackup(fullShareJson, currentQuarter = "2026-Q4")
+        assertTrue(parsedFull.isShared)
+        assertEquals(basePlan.workouts.size, parsedFull.plan.workouts.size)
+        assertEquals(basePlan.schedule, parsedFull.plan.schedule)
+
+        // Importing a shared workout merges into an existing plan without overwriting existing workouts or colliding IDs.
+        val merged = mergeSharedWorkouts(basePlan, parsedSingle.plan)
+        assertEquals(basePlan.workouts.size + 1, merged.workouts.size)
+        val addedId = merged.workouts.first().id
+        assertTrue(addedId != "wk_push_forearms")
+        assertEquals(listOf("wk_push_forearms", addedId), merged.workoutIdsForDay("mon"))
+        assertEquals(basePlan.quarterUpdated, merged.quarterUpdated)
+    }
+
+    @Test
+    fun duplicateWorkoutClonesExercisesUnscheduledWithUniqueCopyName() {
+        val dup1 = basePlan.duplicateWorkout("wk_push_forearms", now = 10_000L)
+        assertEquals(basePlan.workouts.size + 1, dup1.workouts.size)
+        val copy1 = dup1.workouts.first()
+        val orig = basePlan.workouts.first { it.id == "wk_push_forearms" }
+        assertTrue(copy1.id != orig.id)
+        assertEquals("${orig.name} (copy)", copy1.name)
+        assertTrue(dup1.daysForWorkout(copy1.id).isEmpty())
+        assertEquals(orig.exercises.map { it.exerciseId to it.sets }, copy1.exercises.map { it.exerciseId to it.sets })
+        assertTrue(copy1.exercises.map { it.id }.none { it in orig.exercises.map { e -> e.id }.toSet() })
+
+        val dup2 = dup1.duplicateWorkout("wk_push_forearms", now = 20_000L)
+        assertEquals("${orig.name} (copy 2)", dup2.workouts.first().name)
+        assertEquals(basePlan, basePlan.duplicateWorkout("missing_id", now = 30_000L))
     }
 
     @Test

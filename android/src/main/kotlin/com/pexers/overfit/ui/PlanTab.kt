@@ -1,15 +1,16 @@
 package com.pexers.overfit.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,24 +19,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -50,18 +46,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.maxLengthReject
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,9 +58,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.pexers.overfit.R
 import com.pexers.overfit.core.DAYS
-import com.pexers.overfit.core.Exercise
 import com.pexers.overfit.core.MAX_EXERCISES_PER_WORKOUT
 import com.pexers.overfit.core.MAX_SETS_PER_EXERCISE
+import com.pexers.overfit.core.MAX_WORKOUTS
 import com.pexers.overfit.core.PLAN_SORT_OPTIONS
 import com.pexers.overfit.core.Plan
 import com.pexers.overfit.core.PlannedSet
@@ -97,16 +86,20 @@ data class WorkoutEditDraft(
         }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun PlanTab(
     plan: Plan,
     onStartCreateWorkout: () -> Unit,
     onStartEditWorkout: (WorkoutTemplate) -> Unit,
-    onInspectExercise: (Exercise) -> Unit,
+    onDuplicateWorkout: (WorkoutTemplate) -> Unit,
+    onShareWorkout: (WorkoutTemplate) -> Unit,
+    onShareAllWorkouts: () -> Unit,
 ) {
     var sortBy by rememberSaveable { mutableStateOf(SORT_NEWEST) }
     var sortMenuOpen by remember { mutableStateOf(false) }
+    var optionsTarget by remember { mutableStateOf<WorkoutTemplate?>(null) }
+    val haptics = LocalHapticFeedback.current
     val sortedSaved = remember(plan, sortBy) { plan.sortedWorkouts(sortBy) }
     val count = plan.workouts.size
     val sortLabel = PLAN_SORT_OPTIONS.firstOrNull { it.first == sortBy }?.second ?: "Newest"
@@ -123,15 +116,7 @@ fun PlanTab(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Workouts", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    if (count == 0) "Build reusable workouts and assign them to days of the week."
-                    else "${plural(count, "saved workout")} · assign each to any days of the week",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text("Workouts", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             Spacer(Modifier.size(8.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -139,14 +124,11 @@ fun PlanTab(
             ) {
                 if (count > 1) {
                     Box {
-                        OutlinedButton(
+                        SecondaryActionButton(
+                            text = sortLabel,
+                            trailingIconRes = R.drawable.ic_down,
                             onClick = { sortMenuOpen = true },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        ) {
-                            Text(sortLabel, style = MaterialTheme.typography.labelMedium)
-                            Spacer(Modifier.size(4.dp))
-                            Icon(painterResource(R.drawable.ic_down), contentDescription = "Sort workouts", modifier = Modifier.size(14.dp))
-                        }
+                        )
                         DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
                             for ((id, label) in PLAN_SORT_OPTIONS) {
                                 DropdownMenuItem(
@@ -166,11 +148,12 @@ fun PlanTab(
                         }
                     }
                 }
-                Button(onClick = onStartCreateWorkout) {
-                    Icon(painterResource(R.drawable.ic_plus), contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text("New")
-                }
+                PrimaryActionButton(
+                    text = "New",
+                    iconRes = R.drawable.ic_plus,
+                    enabled = count < MAX_WORKOUTS,
+                    onClick = onStartCreateWorkout,
+                )
             }
         }
 
@@ -189,7 +172,7 @@ fun PlanTab(
                     Icon(painterResource(R.drawable.ic_dumbbell), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("No saved workouts yet", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Create your first workout and assign it to any days of the week.",
+                        "Create your first workout to get started.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -198,34 +181,30 @@ fun PlanTab(
         } else {
             for (wk in sortedSaved) {
                 val assignedDays = plan.daysForWorkout(wk.id).toSet()
+                val cardShape = RoundedCornerShape(14.dp)
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = cardShape,
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(cardShape)
+                        .combinedClickable(
+                            onClick = { onStartEditWorkout(wk) },
+                            onClickLabel = "Edit ${wk.name}",
+                            onLongClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                optionsTarget = wk
+                            },
+                            onLongClickLabel = "Workout options",
+                        ),
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                wk.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Spacer(Modifier.size(8.dp))
-                            OutlinedButton(
-                                onClick = { onStartEditWorkout(wk) },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            ) {
-                                Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(15.dp))
-                                Spacer(Modifier.size(6.dp))
-                                Text("Edit")
-                            }
-                        }
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            wk.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
 
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -263,11 +242,7 @@ fun PlanTab(
                         }
 
                         if (wk.exercises.isNotEmpty()) {
-                            ExercisePreviewList(
-                                exercises = wk.exercises,
-                                onInspectExercise = onInspectExercise,
-                                onMore = { onStartEditWorkout(wk) },
-                            )
+                            ExercisePreviewList(exercises = wk.exercises)
                         }
                     }
                 }
@@ -275,6 +250,27 @@ fun PlanTab(
         }
 
         Spacer(Modifier.height(20.dp))
+    }
+
+    optionsTarget?.let { target ->
+        WorkoutOptionsDialog(
+            workout = target,
+            totalWorkouts = count,
+            canDuplicate = count < MAX_WORKOUTS,
+            onDuplicate = {
+                optionsTarget = null
+                onDuplicateWorkout(target)
+            },
+            onShareSingle = {
+                optionsTarget = null
+                onShareWorkout(target)
+            },
+            onShareAll = {
+                optionsTarget = null
+                onShareAllWorkouts()
+            },
+            onDismiss = { optionsTarget = null },
+        )
     }
 }
 
@@ -331,94 +327,30 @@ fun WorkoutEditorScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (stageIdx != null) {
-            // Exercise stage top bar: Back to workout + inline editable name on left, Add + Save on right.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    IconButton(
-                        onClick = { onUpdateDraft(draft.copy(editingExerciseIndex = null)) },
-                        modifier = Modifier.size(38.dp),
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_left),
-                            contentDescription = "Back to workout",
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    val nameFieldState = rememberTextFieldState(workout.name)
-                    val latestDraft by rememberUpdatedState(draft)
-                    val latestOnUpdate by rememberUpdatedState(onUpdateDraft)
-                    LaunchedEffect(workout.id) {
-                        snapshotFlow { nameFieldState.text.toString() }.collect { typed ->
-                            if (typed != latestDraft.workout.name) {
-                                latestOnUpdate(latestDraft.copy(workout = latestDraft.workout.copy(name = typed)))
-                            }
-                        }
-                    }
-                    LaunchedEffect(workout.name) {
-                        if (nameFieldState.text.toString() != workout.name) {
-                            nameFieldState.setTextAndPlaceCursorAtEnd(workout.name)
-                        }
-                    }
-                    BasicTextField(
-                        state = nameFieldState,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        inputTransformation = InputTransformation.maxLengthReject(60),
-                        textStyle = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .widthIn(min = 96.dp, max = 240.dp),
-                        decorator = { inner ->
-                            Box(modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) {
-                                if (nameFieldState.text.isEmpty()) {
-                                    Text(
-                                        "Workout name",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                inner()
-                            }
-                        },
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
+            // Exercise stage header: standard back arrow + read-only workout name on left, Add + Save on right.
+            ScreenHeaderBar(
+                title = workout.name.ifBlank { "Workout" },
+                onBack = { onUpdateDraft(draft.copy(editingExerciseIndex = null)) },
+                backContentDescription = "Back to workout",
+                actions = {
                     IconButton(
                         onClick = onOpenExercisePicker,
                         enabled = exercises.size < MAX_EXERCISES_PER_WORKOUT,
-                        modifier = Modifier.size(38.dp),
+                        modifier = Modifier.size(40.dp),
                     ) {
                         Icon(
                             painterResource(R.drawable.ic_plus),
                             contentDescription = "Add exercise",
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
-                    Button(
+                    PrimaryActionButton(
+                        text = "Save",
+                        iconRes = R.drawable.ic_check,
                         onClick = onSave,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.size(5.dp))
-                        Text("Save", style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-            }
+                    )
+                },
+            )
 
             ExerciseStage(
                 exercises = exercises.map { StageExerciseItem(exerciseId = it.exerciseId, done = false) },
@@ -461,28 +393,19 @@ fun WorkoutEditorScreen(
                 footer = null, // No finish checkmark in edit mode.
             )
         } else {
-            // Overview top bar: Discard on left, Save on right (well-distributed, zero clutter).
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    onClick = onDiscard,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                ) {
-                    Text("Discard", style = MaterialTheme.typography.labelMedium)
-                }
-                Button(
-                    onClick = onSave,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                ) {
-                    Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.size(5.dp))
-                    Text("Save", style = MaterialTheme.typography.labelMedium)
-                }
-            }
+            // Overview header: standard back/discard arrow + screen title on left, Save pill on right.
+            ScreenHeaderBar(
+                title = if (draft.isNew) "New workout" else "Edit workout",
+                onBack = onDiscard,
+                backContentDescription = "Close editor",
+                actions = {
+                    PrimaryActionButton(
+                        text = "Save",
+                        iconRes = R.drawable.ic_check,
+                        onClick = onSave,
+                    )
+                },
+            )
 
             // Flat, borderless workout overview: name, weekday assignment, drag-to-reorder exercise list (tap any to edit sets), delete.
             Column(
@@ -569,15 +492,12 @@ fun WorkoutEditorScreen(
                             )
                         }
                         if (hasExercises) {
-                            TextButton(
-                                onClick = onOpenExercisePicker,
+                            SecondaryActionButton(
+                                text = "Add",
+                                iconRes = R.drawable.ic_plus,
                                 enabled = exercises.size < MAX_EXERCISES_PER_WORKOUT,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            ) {
-                                Icon(painterResource(R.drawable.ic_plus), contentDescription = null, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.size(4.dp))
-                                Text("Add exercise", style = MaterialTheme.typography.labelMedium)
-                            }
+                                onClick = onOpenExercisePicker,
+                            )
                         }
                     }
 
@@ -604,11 +524,11 @@ fun WorkoutEditorScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                Button(onClick = onOpenExercisePicker) {
-                                    Icon(painterResource(R.drawable.ic_plus), contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.size(6.dp))
-                                    Text("Add exercise")
-                                }
+                                PrimaryActionButton(
+                                    text = "Add exercise",
+                                    iconRes = R.drawable.ic_plus,
+                                    onClick = onOpenExercisePicker,
+                                )
                             }
                         }
                     } else {
@@ -795,14 +715,12 @@ fun WorkoutEditorScreen(
                 if (!draft.isNew) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        TextButton(
+                        SecondaryActionButton(
+                            text = "Delete workout",
+                            iconRes = R.drawable.ic_delete,
+                            destructive = true,
                             onClick = onDeleteWorkout,
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_delete), contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text("Delete workout")
-                        }
+                        )
                     }
                 }
 

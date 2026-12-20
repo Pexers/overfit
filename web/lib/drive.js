@@ -244,7 +244,9 @@ export async function syncAll({
     const { history, push } = mergeQuarter(localQ, remoteQ);
 
     if (history.updated) {
-      saveLocalQuarter(history);
+      // Re-read the local shard: a workout logged while this sync awaited Drive must not be overwritten.
+      const freshQ = loadLocalQuarter(q);
+      saveLocalQuarter(freshQ ? mergeQuarter(freshQ, history).history : history);
       plan = setPlanQuarterUpdated(plan, q, history.updated, currentQuarter);
       if (push || quarterUpgraded || quarterReplaced) {
         await writeJsonFile(quarterFile(q), remoteId, history);

@@ -90,7 +90,6 @@ data class CategoryCount(
 
 data class StatsSummary(
     val range: String,
-    val quarterCount: Int,
     val totalWorkouts: Int,
     val activeDays: Int,
     val totalSets: Int,
@@ -104,7 +103,6 @@ data class StatsSummary(
 ) {
     fun toMap(): Map<String, Any?> = mapOf(
         "range" to range,
-        "quarterCount" to quarterCount,
         "totalWorkouts" to totalWorkouts,
         "activeDays" to activeDays,
         "totalSets" to totalSets,
@@ -275,7 +273,6 @@ fun computeStats(
         else -> "0000-00-00"
     }
 
-    val nonEmptyQuarters = quarters.count { it.entries.isNotEmpty() }
     val allChronological = quarters
         .flatMap { it.entries.values }
         .filter { it.date >= cutoffDate && it.date <= today }
@@ -449,7 +446,6 @@ fun computeStats(
 
     return StatsSummary(
         range = cleanRange,
-        quarterCount = nonEmptyQuarters,
         totalWorkouts = allChronological.size,
         activeDays = setsByDateAndExercise.size,
         totalSets = totalSets,

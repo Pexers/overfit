@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +60,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -89,6 +87,7 @@ import com.pexers.overfit.core.PlannedExercise
 import com.pexers.overfit.core.UNITS
 import com.pexers.overfit.core.UNIT_KG
 import com.pexers.overfit.core.WEIGHT_BANDS
+import com.pexers.overfit.core.WorkoutTemplate
 import com.pexers.overfit.core.categoryLabel
 import com.pexers.overfit.core.exerciseById
 import com.pexers.overfit.core.formatPlannedSetsSummary
@@ -114,7 +113,7 @@ fun workoutSummaryLine(exercises: List<PlannedExercise>): String {
 @Composable
 fun ExercisePreviewList(
     exercises: List<PlannedExercise>,
-    onInspectExercise: (Exercise) -> Unit,
+    onInspectExercise: ((Exercise) -> Unit)? = null,
     onMore: (() -> Unit)? = null,
 ) {
     if (exercises.isEmpty()) return
@@ -122,6 +121,7 @@ fun ExercisePreviewList(
     val cap = if (exercises.size <= MAX_PREVIEW_EXERCISES) exercises.size else MAX_PREVIEW_EXERCISES - 1
     val visible = exercises.take(cap)
     val remaining = exercises.size - visible.size
+    val interactive = onInspectExercise != null
 
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -130,27 +130,48 @@ fun ExercisePreviewList(
         for (item in visible) {
             val meta = exerciseById(item.exerciseId)
             val name = meta?.name ?: item.exerciseId
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = if (meta != null) Modifier.clickable { onInspectExercise(meta) } else Modifier,
-            ) {
+            if (interactive) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = if (meta != null) Modifier.clickable { onInspectExercise(meta) } else Modifier,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(12.dp)
+                                .background(MaterialTheme.colorScheme.outlineVariant),
+                        )
+                        Text(
+                            text = formatPlannedSetsSummary(item.sets),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                }
+            } else {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(end = 6.dp, top = 1.dp, bottom = 1.dp),
                 ) {
                     Text(
                         text = name,
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(12.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant),
                     )
                     Text(
                         text = formatPlannedSetsSummary(item.sets),
@@ -162,19 +183,147 @@ fun ExercisePreviewList(
             }
         }
         if (remaining > 0) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                modifier = if (onMore != null) Modifier.clickable(onClick = onMore) else Modifier,
-            ) {
+            if (interactive) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    modifier = if (onMore != null) Modifier.clickable(onClick = onMore) else Modifier,
+                ) {
+                    Text(
+                        text = "+$remaining more",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+            } else {
                 Text(
                     text = "+$remaining more",
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    modifier = Modifier.padding(top = 1.dp, bottom = 1.dp),
                 )
             }
+        }
+    }
+}
+
+/**
+ * Standard compact header bar used across all full-screen views (Workout Editor, Exercise Stage,
+ * Active Training, Exercise Picker, Settings) so navigation & actions always sit in predictable slots:
+ *   Left: back/close icon button + title
+ *   Right: optional secondary action(s) + optional primary pill button
+ */
+@Composable
+fun ScreenHeaderBar(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    backIconRes: Int = R.drawable.ic_left,
+    backContentDescription: String = "Back",
+    actions: @Composable () -> Unit = {},
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (onBack != null) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(backIconRes),
+                        contentDescription = backContentDescription,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            actions()
+        }
+    }
+}
+
+/** Standard compact primary action pill (consistent height, padding, and icon spacing). */
+@Composable
+fun PrimaryActionButton(
+    text: String,
+    onClick: () -> Unit,
+    iconRes: Int? = null,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(38.dp),
+        shape = RoundedCornerShape(999.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+    ) {
+        if (iconRes != null) {
+            Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Standard compact secondary action pill (matches [PrimaryActionButton] geometry). */
+@Composable
+fun SecondaryActionButton(
+    text: String,
+    onClick: () -> Unit,
+    iconRes: Int? = null,
+    trailingIconRes: Int? = null,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(38.dp),
+        shape = RoundedCornerShape(999.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        colors = if (destructive) {
+            ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+        } else {
+            ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+        },
+        border = BorderStroke(
+            1.dp,
+            if (destructive) MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+            else MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        if (iconRes != null) {
+            Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        if (trailingIconRes != null) {
+            Spacer(Modifier.width(4.dp))
+            Icon(painterResource(trailingIconRes), contentDescription = null, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -664,24 +813,10 @@ fun ExercisePickerScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_left),
-                    contentDescription = "Back",
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Text(
-                text = "Add exercise",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+        ScreenHeaderBar(
+            title = "Add exercise",
+            onBack = onBack,
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1079,24 +1214,11 @@ fun SettingsScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_left),
-                    contentDescription = "Back",
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Text(
-                text = "Settings",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+        ScreenHeaderBar(
+            title = "Settings",
+            onBack = onBack,
+        )
+        Spacer(Modifier.height(4.dp))
 
         // Appearance row with Sun / Moon icon pill
         Row(
@@ -1306,7 +1428,7 @@ fun DriveSyncDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Sync your weekly workouts and quarterly history files in a private app folder inside your Google Drive.",
+                    "Sync your workouts and workout history in a private app folder inside your Google Drive.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1332,7 +1454,7 @@ fun DriveSyncDialog(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Files", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                "overfit.json + $quarterCount ${if (quarterCount == 1) "quarter" else "quarters"}",
+                                "Plan + ${plural(quarterCount, "history file")}",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -1431,6 +1553,100 @@ fun UpdateDialog(
             }
         },
     )
+}
+
+@Composable
+fun WorkoutOptionsDialog(
+    workout: WorkoutTemplate,
+    totalWorkouts: Int,
+    canDuplicate: Boolean,
+    onDuplicate: () -> Unit,
+    onShareSingle: () -> Unit,
+    onShareAll: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                workout.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (canDuplicate) {
+                    WorkoutOptionCard(
+                        iconRes = R.drawable.ic_copy,
+                        title = "Duplicate workout",
+                        subtitle = "Create a copy you can customize independently",
+                        onClick = onDuplicate,
+                    )
+                }
+                WorkoutOptionCard(
+                    iconRes = R.drawable.ic_share,
+                    title = "Share \"${workout.name}\"",
+                    subtitle = "Only this workout (${workoutSummaryLine(workout.exercises)}) · no statistics",
+                    onClick = onShareSingle,
+                )
+                if (totalWorkouts > 1) {
+                    WorkoutOptionCard(
+                        iconRes = R.drawable.ic_plan,
+                        title = "Share full workout plan",
+                        subtitle = "All ${plural(totalWorkouts, "workout")} and weekly schedule · no statistics",
+                        onClick = onShareAll,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}
+
+@Composable
+private fun WorkoutOptionCard(
+    iconRes: Int,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.background,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                painterResource(iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }
 
 @Composable

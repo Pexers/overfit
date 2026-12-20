@@ -1,4 +1,5 @@
 import {
+  addSharedWorkouts,
   beginWorkout,
   categories,
   categoryName,
@@ -6,8 +7,10 @@ import {
   completeWorkout,
   convertToKg,
   createBackupJson,
+  createShareJson,
   days,
   deleteWorkoutEntry,
+  duplicatePlanWorkout,
   emptyQuarter,
   exercise,
   exercises,
@@ -17,6 +20,7 @@ import {
   latestExerciseWeights,
   maxExercisesPerWorkout,
   maxSetsPerExercise,
+  maxWorkouts,
   planSortOptions,
   plannedSetsSummary,
   quarterForDate,
@@ -46,6 +50,7 @@ const WEIGHT_BANDS = weightBands();
 const PLAN_SORT_OPTIONS = planSortOptions();
 const MAX_SETS = maxSetsPerExercise();
 const MAX_EXERCISES = maxExercisesPerWorkout();
+const MAX_WORKOUTS = maxWorkouts();
 const PLAN_SORT_KEY = 'overfit:planSort';
 
 function loadPlanSort() {
@@ -85,6 +90,7 @@ let syncState = 'idle'; // 'idle' | 'syncing' | 'error'
 let syncError = '';
 let syncCanOverwrite = false;
 let syncTimer = null;
+let syncPending = false; // a sync was requested mid-flight or during a workout edit; run it afterwards
 let elapsedTimer = null;
 let timerVisible = false;
 let stageTransition = null; // 'next' | 'prev' | null
@@ -261,17 +267,23 @@ function workoutSummaryLine(exercisesList) {
   return `${plural(exercisesList.length, 'exercise')} · ${plural(totalSets, 'set')}`;
 }
 
-function buildExercisePreview(items, { onMore = null } = {}) {
+function buildExercisePreview(items, { interactive = true, onMore = null } = {}) {
   if (!items || !items.length) return null;
-  // Cap at 4 pills; when 5+ exist, show 3 + "+N more" so we never show an awkward "+1 more".
+  // Cap at 4 items; when 5+ exist, show 3 + "+N more" so we never show an awkward "+1 more".
   const cap = items.length <= MAX_PREVIEW_EXERCISES ? items.length : MAX_PREVIEW_EXERCISES - 1;
   const visible = items.slice(0, cap);
   const remaining = items.length - visible.length;
 
-  return h('div', { class: 'ex-preview-list' },
+  return h('div', { class: `ex-preview-list${interactive ? '' : ' plain'}` },
     ...visible.map((item) => {
       const meta = exercise(item.exerciseId);
       const name = meta?.name || item.exerciseId;
+      if (!interactive) {
+        return h('span', { class: 'ex-plain-item' },
+          h('span', { class: 'ex-plain-name' }, name),
+          h('span', { class: 'ex-pill-sets' }, plannedSetsSummary(item.sets)),
+        );
+      }
       const children = [
         h('span', { class: 'ex-pill-name' }, name),
         h('span', { class: 'ex-pill-sep', 'aria-hidden': 'true' }),
@@ -287,14 +299,14 @@ function buildExercisePreview(items, { onMore = null } = {}) {
         : h('span', { class: 'ex-pill' }, ...children);
     }),
     remaining > 0
-      ? (onMore
+      ? (interactive && onMore
           ? h('button', {
               type: 'button',
               class: 'ex-pill-more',
               title: 'Edit workout to view all exercises',
               onClick: onMore,
             }, `+${remaining} more`)
-          : h('span', { class: 'ex-pill-more' }, `+${remaining} more`))
+          : h('span', { class: interactive ? 'ex-pill-more' : 'ex-plain-more' }, `+${remaining} more`))
       : null,
   );
 }
@@ -326,15 +338,12 @@ function confirmAction({ title, message, okLabel = 'Confirm', danger = true }) {
       resolve(dlg.returnValue === 'ok');
     };
     dlg.addEventListener('close', onClose);
+    dlg.returnValue = '';
     dlg.showModal();
   });
 }
 
 // ── Persistence & Plan Mutators ─────────────────────────────────────────────────────────────
-
-function deepClone(obj) {
-  return JSON.parse(JSON.stringify(obj));
-}
 
 function commitPlan(nextPlan) {
   plan = store.savePlan(touchPlan(nextPlan));
@@ -372,7 +381,7 @@ function hasUnsavedWorkoutEdit() {
 async function beginWorkoutEdit(workoutId) {
   if (editingWorkoutId === workoutId) return;
   if (editingWorkoutId && !(await discardWorkoutEdit())) return;
-  editSnapshot = { plan: deepClone(plan), workoutId, isNew: false };
+  editSnapshot = { plan: structuredClone(plan), workoutId, isNew: false };
   editingWorkoutId = workoutId;
   editExerciseIndex = null;
   stageTransition = null;
@@ -404,12 +413,13 @@ async function discardWorkoutEdit() {
     });
     if (!ok) return false;
   }
-  plan = deepClone(editSnapshot.plan);
+  plan = structuredClone(editSnapshot.plan);
   editingWorkoutId = null;
   editSnapshot = null;
   editExerciseIndex = null;
   stageTransition = null;
   render();
+  if (syncPending) scheduleSync();
   return true;
 }
 
@@ -427,13 +437,14 @@ function getDaysForWorkout(workoutId) {
 }
 
 async function createWorkout() {
+  if ((plan.workouts || []).length >= MAX_WORKOUTS) return;
   if (editSnapshot?.isNew && editingWorkoutId === editSnapshot.workoutId) return;
   if (editingWorkoutId && !(await discardWorkoutEdit())) return;
   const id = `w_${generateId()}`;
   const count = (plan.workouts || []).length + 1;
   const initialName = `Workout ${count}`;
   const workout = { id, name: initialName, exercises: [], createdAt: new Date().toISOString() };
-  editSnapshot = { plan: deepClone(plan), workoutId: id, isNew: true, initialName };
+  editSnapshot = { plan: structuredClone(plan), workoutId: id, isNew: true, initialName };
   editingWorkoutId = id;
   editExerciseIndex = null;
   stageTransition = null;
@@ -499,7 +510,7 @@ async function deleteWorkoutTemplate(workout) {
     okLabel: 'Delete workout',
   });
   if (!ok) return;
-  const basePlan = editingWorkoutId === workout.id && editSnapshot ? deepClone(editSnapshot.plan) : plan;
+  const basePlan = editingWorkoutId === workout.id && editSnapshot ? structuredClone(editSnapshot.plan) : plan;
   if (editingWorkoutId === workout.id) {
     editingWorkoutId = null;
     editSnapshot = null;
@@ -894,7 +905,7 @@ function renderExercisePickerView() {
     const count = members.length;
     let idx = Math.min(state.groupIndices.get(group.id) || 0, count - 1);
 
-    const imgEl = h('img', { width: 180, height: 180 });
+    const imgEl = h('img', { width: 180, height: 180, loading: 'lazy', decoding: 'async' });
     const metaSlots = members.map((ex) => h(
       'div',
       { class: 'picker-card-meta' },
@@ -939,10 +950,9 @@ function renderExercisePickerView() {
           type: 'button',
           class: 'picker-card-select',
           onClick: () => {
-            const current = members[idx];
             const cb = state.onSelect;
-            pickerState = null;
-            if (cb) cb(current.id);
+            closeExercisePicker();
+            cb?.(members[idx].id);
           },
         },
         imgEl,
@@ -1012,11 +1022,11 @@ function renderExercisePickerView() {
                 class: 'picker-card',
                 onClick: () => {
                   const cb = state.onSelect;
-                  pickerState = null;
-                  if (cb) cb(ex.id);
+                  closeExercisePicker();
+                  cb?.(ex.id);
                 },
               },
-              frame0 ? h('img', { src: `exercises/${frame0.file}`, alt: ex.name, width: 180, height: 180 }) : null,
+              frame0 ? h('img', { src: `exercises/${frame0.file}`, alt: ex.name, width: 180, height: 180, loading: 'lazy', decoding: 'async' }) : null,
               h('div', { class: 'picker-card-name' }, ex.name),
               ex.equipment ? h('span', { class: 'equip-text' }, ex.equipment) : null,
             ),
@@ -1076,13 +1086,17 @@ function renderExercisePickerView() {
   drawGrid();
 
   return [
-    h('div', { class: 'picker-page-head' },
-      h('button', {
-        type: 'button',
-        class: 'btn subtle',
-        onClick: closeExercisePicker,
-      }, svgIcon('i-left'), 'Back'),
-      h('h1', { class: 'section-title' }, 'Add exercise'),
+    h('div', { class: 'train-top' },
+      h('div', { class: 'train-top-left' },
+        h('button', {
+          type: 'button',
+          class: 'icon-btn compact',
+          title: 'Back',
+          'aria-label': 'Back',
+          onClick: closeExercisePicker,
+        }, svgIcon('i-left')),
+        h('span', { class: 'train-workout-title' }, 'Add exercise'),
+      ),
     ),
     h('div', { class: 'picker-toolbar' },
       h('div', { class: 'picker-search' },
@@ -1297,23 +1311,151 @@ function handleExportJson() {
   showBanner('Backup exported as JSON.', 'ok');
 }
 
+function slugifyFileName(name, fallback) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40) || fallback;
+}
+
+async function shareWorkoutsJson(workout = null) {
+  const json = createShareJson(plan, workout ? workout.id : null);
+  const filename = workout
+    ? `overfit-${slugifyFileName(workout.name, 'workout')}.json`
+    : 'overfit-workout-plan.json';
+  const title = workout ? `Share "${workout.name}"` : 'Overfit workout plan';
+  const blob = new Blob([json], { type: 'application/json' });
+
+  if (typeof navigator.share === 'function') {
+    try {
+      const file = new File([blob], filename, { type: 'application/json' });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({ title, files: [file] });
+        return;
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  showBanner(workout ? `Exported "${workout.name}" to share.` : 'Exported full workout plan to share.', 'ok');
+}
+
+let shareTargetWorkout = null;
+
+function duplicateWorkout(wk) {
+  if (!wk) return;
+  const before = (plan.workouts || []).length;
+  plan = store.savePlan(cleanPlan(duplicatePlanWorkout(plan, wk.id)));
+  if ((plan.workouts || []).length > before) {
+    if (store.isConnected()) {
+      store.setDirty(true);
+      scheduleSync();
+    }
+    showBanner(`Duplicated "${wk.name}".`, 'ok');
+    render();
+  }
+}
+
+function openWorkoutOptionsDialog(wk) {
+  shareTargetWorkout = wk;
+  const total = (plan.workouts || []).length;
+  $('share-dialog-title').textContent = wk.name;
+  $('share-duplicate').hidden = total >= MAX_WORKOUTS;
+  $('share-single-title').textContent = `Share "${wk.name}"`;
+  $('share-single-sub').textContent = `Only this workout (${workoutSummaryLine(wk.exercises)}) · no statistics`;
+  const allBtn = $('share-all');
+  allBtn.hidden = total <= 1;
+  $('share-all-sub').textContent = `All ${plural(total, 'workout')} and weekly schedule · no statistics`;
+  const dlg = $('share-dialog');
+  if (!dlg.open) dlg.showModal();
+}
+
+function attachCardInteractions(el, { onClick, onLongPress }) {
+  let timer = null;
+  let startX = 0;
+  let startY = 0;
+  let longPressFired = false;
+  const cancel = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+  el.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0 || ev.target.closest('button, a, input, select, textarea')) return;
+    longPressFired = false;
+    startX = ev.clientX;
+    startY = ev.clientY;
+    cancel();
+    timer = setTimeout(() => {
+      timer = null;
+      longPressFired = true;
+      onLongPress();
+    }, 500);
+  });
+  el.addEventListener('pointermove', (ev) => {
+    if (!timer) return;
+    if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) cancel();
+  });
+  el.addEventListener('pointerup', cancel);
+  el.addEventListener('pointercancel', cancel);
+  el.addEventListener('pointerleave', cancel);
+  el.addEventListener('click', (ev) => {
+    if (ev.target.closest('button, a, input, select, textarea')) return;
+    if (longPressFired) {
+      longPressFired = false;
+      return;
+    }
+    onClick();
+  });
+  el.addEventListener('keydown', (ev) => {
+    if (ev.target !== el) return;
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      onClick();
+    }
+  });
+  el.addEventListener('contextmenu', (ev) => {
+    if (ev.target.closest('button, a, input, select, textarea')) return;
+    ev.preventDefault();
+    cancel();
+    longPressFired = true;
+    onLongPress();
+  });
+}
+
 async function handleImportFile(file) {
   if (!file) return;
   try {
     const text = await file.text();
     const currentQ = quarterForDate(isoDate());
     const bundle = importBackupJson(text, currentQ);
-    plan = store.savePlan(cleanPlan(bundle.plan));
-    let qCount = 0;
-    for (const q of Object.values(bundle.quarters || {})) {
-      store.saveQuarter(q);
-      qCount += 1;
+    if (bundle.isShared) {
+      const addedCount = (bundle.plan.workouts || []).length;
+      plan = store.savePlan(cleanPlan(addSharedWorkouts(plan, bundle.plan)));
+      if (store.isConnected()) {
+        store.setDirty(true);
+        scheduleSync();
+      }
+      showBanner(`Added ${plural(addedCount, 'shared workout')}.`, 'ok');
+      render();
+      return;
     }
+    plan = store.savePlan(cleanPlan(bundle.plan));
+    const importedQuarters = Object.values(bundle.quarters || {});
+    for (const q of importedQuarters) store.saveQuarter(q);
     if (store.isConnected()) {
       store.setDirty(true);
       scheduleSync();
     }
-    showBanner(`Imported ${plan.workouts.length} workouts${qCount ? ` and ${qCount} history quarter${qCount > 1 ? 's' : ''}` : ''}.`, 'ok');
+    showBanner(`Imported ${plural(plan.workouts.length, 'workout')}${importedQuarters.length ? ' and your workout history' : ''}.`, 'ok');
     render();
   } catch (err) {
     showBanner(err.message || 'Could not import that JSON file.', 'error');
@@ -1328,9 +1470,11 @@ function updateDriveButton() {
   const expired = connected && !drive.hasToken();
   const on = connected && !expired && syncState !== 'error';
   btn.className = `btn sync${syncState === 'syncing' ? ' busy' : syncState === 'error' || expired ? ' error' : on ? ' connected' : ''}`;
-  $('drive-label').textContent = syncState === 'syncing' ? 'Syncing…' : syncState === 'error' ? 'Sync error' : on ? 'Synced' : expired ? 'Sign in' : 'Sync';
+  const label = syncState === 'syncing' ? 'Syncing…' : syncState === 'error' ? 'Sync error' : on ? 'Synced' : expired ? 'Sign in' : 'Sync';
+  $('drive-label').textContent = label;
   const last = store.getLastSync();
-  btn.title = on && last ? `Google Drive synced ${new Date(last).toLocaleString()}` : 'Google Drive sync';
+  btn.title = on && last ? `Google Drive synced ${new Date(last).toLocaleString()}` : `Google Drive: ${label}`;
+  btn.setAttribute('aria-label', `Google Drive: ${label}`);
 }
 
 function openDriveDialog() {
@@ -1382,8 +1526,8 @@ function openDriveDialog() {
   syncLabelEl.textContent = storageLabel;
   syncValueEl.textContent = storageValue;
 
-  const qKeys = store.listQuarterKeys();
-  $('drive-detail').textContent = `1 plan + ${plural(qKeys.length, 'quarter')}`;
+  const qCount = store.listQuarterKeys().length;
+  $('drive-detail').textContent = `Plan + ${plural(qCount, 'history file')}`;
   const stateEl = $('drive-state');
   stateEl.textContent = stateMsg;
   stateEl.classList.toggle('error', syncState === 'error' && Boolean(stateMsg));
@@ -1409,7 +1553,14 @@ function scheduleSync() {
 }
 
 async function runSync(interactive = false, { overwriteUnreadable = false } = {}) {
-  if (!clientId || syncState === 'syncing') return;
+  if (!clientId) return;
+  // Never sync twice at once or upload an uncommitted editor draft; retry once the sync or edit finishes.
+  if (syncState === 'syncing' || editingWorkoutId) {
+    syncPending = true;
+    return;
+  }
+  syncPending = false;
+  const startPlan = plan;
   syncState = 'syncing';
   syncError = '';
   syncCanOverwrite = false;
@@ -1419,7 +1570,7 @@ async function runSync(interactive = false, { overwriteUnreadable = false } = {}
     if (!drive.hasToken()) await drive.connect(clientId, interactive);
     const currentQ = quarterForDate(isoDate());
     const result = await drive.syncAll({
-      localPlan: plan,
+      localPlan: startPlan,
       localQuarterKeys: store.listQuarterKeys(),
       loadLocalQuarter: store.loadQuarter,
       saveLocalQuarter: store.saveQuarter,
@@ -1428,10 +1579,15 @@ async function runSync(interactive = false, { overwriteUnreadable = false } = {}
       currentQuarter: currentQ,
       overwriteUnreadable,
     });
-    plan = store.savePlan(result.plan);
+    // Local changes made while Drive calls were in flight win: keep them and sync again instead of overwriting.
+    if (plan === startPlan && !editingWorkoutId) {
+      plan = store.savePlan(result.plan);
+      store.setSynced(true);
+      store.setDirty(false);
+    } else {
+      syncPending = true;
+    }
     store.setConnected(true);
-    store.setSynced(true);
-    store.setDirty(false);
     store.setLastSync(Date.now());
     syncState = 'idle';
   } catch (err) {
@@ -1443,6 +1599,7 @@ async function runSync(interactive = false, { overwriteUnreadable = false } = {}
   updateDriveButton();
   if ($('drive-dialog').open) openDriveDialog();
   render();
+  if (syncPending && syncState === 'idle') scheduleSync();
 }
 
 // ── Shared Weekday Strip Renderer ───────────────────────────────────────────────────────────
@@ -1598,15 +1755,17 @@ function renderExerciseStage({
   const slideClass = stageTransition === 'next' ? ' slide-next' : stageTransition === 'prev' ? ' slide-prev' : '';
   stageTransition = null;
 
-  // Horizontal swipe gesture on the exercise stage to switch exercises.
+  // Responsive horizontal swipe gesture with velocity-aware flick detection.
   let swipeStartX = 0;
   let swipeStartY = 0;
+  let swipeStartTime = 0;
   let swipeTracking = false;
   const onStageTouchStart = (ev) => {
     if (totalEx <= 1 || ev.touches.length !== 1) return;
     const t = ev.touches[0];
     swipeStartX = t.clientX;
     swipeStartY = t.clientY;
+    swipeStartTime = performance.now();
     swipeTracking = true;
   };
   const onStageTouchEnd = (ev) => {
@@ -1615,7 +1774,12 @@ function renderExerciseStage({
     const t = ev.changedTouches[0];
     const dx = t.clientX - swipeStartX;
     const dy = t.clientY - swipeStartY;
-    if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    const dt = Math.max(1, performance.now() - swipeStartTime);
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+    const velocity = absX / dt; // px/ms
+    const isHorizontal = absX > absY * 1.15;
+    if (isHorizontal && (absX >= 36 || (absX >= 20 && velocity >= 0.3))) {
       if (dx < 0 && idx < totalEx - 1) onSelectIndex(idx + 1);
       else if (dx > 0 && idx > 0) onSelectIndex(idx - 1);
     }
@@ -1721,7 +1885,7 @@ function renderExerciseStage({
             class: 'btn subtle small',
             disabled: !canAddSet,
             onClick: onAddSet,
-          }, svgIcon('i-plus'), 'Add set'),
+          }, svgIcon('i-plus'), 'Add'),
         ),
         h('div', { class: 'train-set-list' },
           ...sets.map((s, setIdx) => {
@@ -1815,10 +1979,16 @@ function renderActiveWorkout() {
   const completeLabel = isFinalStep ? 'Finish workout' : 'Complete exercise';
 
   return [
-    // Compact top bar: workout name + hidden-by-default tap-to-reveal timer + quiet controls.
+    // Standard full-screen header: close/discard + title on left, timer + optional Finish on right.
     h('div', { class: 'train-top' },
       h('div', { class: 'train-top-left' },
-        svgIcon('i-lock', 'icon lock-ic'),
+        h('button', {
+          type: 'button',
+          class: 'icon-btn compact',
+          title: 'Discard workout',
+          'aria-label': 'Discard workout',
+          onClick: handleDiscardWorkout,
+        }, svgIcon('i-close')),
         h('span', { class: 'train-workout-title' }, active.name),
       ),
       h('div', { class: 'train-top-actions' },
@@ -1838,9 +2008,8 @@ function renderActiveWorkout() {
         timerVisible ? h('span', { id: 'live-elapsed', class: 'timer-value' }, formatDuration(elapsedSec)) : null,
         ),
         completedSetsSoFar > 0 && !isFinalStep
-          ? h('button', { type: 'button', class: 'btn small', onClick: handleFinishWorkout }, 'Finish early')
+          ? h('button', { type: 'button', class: 'btn primary small', onClick: handleFinishWorkout }, svgIcon('i-check'), 'Finish')
           : null,
-        h('button', { type: 'button', class: 'btn subtle small', onClick: handleDiscardWorkout }, 'Discard'),
       ),
     ),
 
@@ -1937,9 +2106,9 @@ function renderTrainTab() {
         wk
           ? h('button', {
               type: 'button',
-              class: `btn ${log ? '' : 'primary'}`,
+              class: `btn ${log ? 'subtle' : 'primary'}`,
               onClick: () => handleStartWorkout(wk, selectedDay),
-            }, svgIcon('i-play'), log ? 'Redo workout' : 'Start workout')
+            }, svgIcon('i-play'), log ? 'Redo' : 'Start')
           : null,
       ),
       log
@@ -1963,7 +2132,9 @@ function renderTrainTab() {
     nodes.push(h('div', { class: 'empty-state' },
       svgIcon('i-calendar'),
       h('h2', {}, 'Rest day'),
-      h('p', { class: 'muted small' }, 'Assign workouts to this weekday in Plan, or start any saved workout below.'),
+      h('p', { class: 'muted small' }, extraWorkouts.length
+        ? 'Assign workouts to this weekday in Plan, or start any saved workout below.'
+        : 'Create a workout in Plan and assign it to this weekday.'),
       h('div', { class: 'row-actions' },
         h('button', { type: 'button', class: 'btn primary', onClick: () => { currentTab = 'plan'; render(); } }, svgIcon('i-plan'), 'Open Plan'),
       ),
@@ -2010,9 +2181,9 @@ function renderWorkoutEditor() {
     }));
 
     return [
-      // Focused exercise-editing top bar: Back to workout overview + inline editable name on left, Add + Save on right.
+      // Standard full-screen header: Back + read-only workout name on left, Add + Save on right.
       h('div', { class: 'train-top' },
-        h('div', { class: 'train-top-left edit-title-group' },
+        h('div', { class: 'train-top-left' },
           h('button', {
             type: 'button',
             class: 'icon-btn compact',
@@ -2020,15 +2191,7 @@ function renderWorkoutEditor() {
             'aria-label': 'Back to workout',
             onClick: exitEditExerciseStage,
           }, svgIcon('i-left')),
-          h('input', {
-            type: 'text',
-            class: 'edit-inline-name',
-            value: wk.name,
-            maxlength: 60,
-            placeholder: 'Workout name',
-            'aria-label': 'Workout name',
-            onInput: (ev) => updateWorkoutNameDraft(wk.id, ev.target.value),
-          }),
+          h('span', { class: 'train-workout-title' }, wk.name || 'Workout'),
         ),
         h('div', { class: 'train-top-actions' },
           h('button', {
@@ -2073,11 +2236,22 @@ function renderWorkoutEditor() {
     ];
   }
 
-  // Flat, unboxed workout overview: inline editable workout name, weekday schedule, drag-to-reorder exercise list (tap any to edit sets).
+  // Standard full-screen header: Back/discard + screen title on left, Save on right.
   return [
     h('div', { class: 'train-top' },
-      h('button', { type: 'button', class: 'btn subtle small', onClick: discardWorkoutEdit }, 'Discard'),
-      h('button', { type: 'button', class: 'btn primary small', onClick: saveWorkoutEdit }, svgIcon('i-check'), 'Save'),
+      h('div', { class: 'train-top-left' },
+        h('button', {
+          type: 'button',
+          class: 'icon-btn compact',
+          title: 'Close editor',
+          'aria-label': 'Close editor',
+          onClick: discardWorkoutEdit,
+        }, svgIcon('i-left')),
+        h('span', { class: 'train-workout-title' }, isNewDraft ? 'New workout' : 'Edit workout'),
+      ),
+      h('div', { class: 'train-top-actions' },
+        h('button', { type: 'button', class: 'btn primary small', onClick: saveWorkoutEdit }, svgIcon('i-check'), 'Save'),
+      ),
     ),
 
     h('section', { class: 'edit-details' },
@@ -2120,7 +2294,7 @@ function renderWorkoutEditor() {
                 class: 'btn subtle small',
                 disabled: !canAddExercise,
                 onClick: () => openExercisePicker((exId) => addExerciseToWorkout(wk.id, exId)),
-              }, svgIcon('i-plus'), 'Add exercise')
+              }, svgIcon('i-plus'), 'Add')
             : null,
         ),
         hasExercises
@@ -2215,15 +2389,10 @@ function renderPlanTab() {
 
   const nodes = [
     h('div', { class: 'section-head' },
-      h('div', {},
-        h('h1', { class: 'section-title' }, 'Workouts'),
-        h('p', { class: 'section-sub' }, savedCount
-          ? `${plural(savedCount, 'saved workout')} · assign each to any days of the week`
-          : 'Build reusable workouts and assign them to days of the week.'),
-      ),
+      h('h1', { class: 'section-title' }, 'Workouts'),
       h('div', { class: 'row-actions' },
         savedCount > 1
-          ? h('label', { class: 'sort-control', title: 'Sort saved workouts' },
+          ? h('label', { class: 'sort-control', title: 'Sort workouts' },
               svgIcon('i-sort'),
               sortSelect,
             )
@@ -2231,6 +2400,8 @@ function renderPlanTab() {
         h('button', {
           type: 'button',
           class: 'btn primary',
+          disabled: savedCount >= MAX_WORKOUTS,
+          title: savedCount >= MAX_WORKOUTS ? `Limit of ${MAX_WORKOUTS} workouts reached` : null,
           onClick: createWorkout,
         }, svgIcon('i-plus'), 'New workout'),
       ),
@@ -2241,7 +2412,7 @@ function renderPlanTab() {
     nodes.push(h('div', { class: 'empty-state' },
       svgIcon('i-dumbbell'),
       h('h2', {}, 'No saved workouts yet'),
-      h('p', { class: 'muted small' }, 'Create your first reusable workout and assign it to any days of the week.'),
+      h('p', { class: 'muted small' }, 'Create your first workout to get started.'),
     ));
     return nodes;
   }
@@ -2249,14 +2420,15 @@ function renderPlanTab() {
   nodes.push(h('div', { class: 'workout-grid' },
     ...orderedSaved.map((wk) => {
       const assignedDays = new Set(getDaysForWorkout(wk.id));
-      return h('article', { class: 'workout-card' },
+      const card = h('article', {
+        class: 'workout-card clickable-card shareable',
+        role: 'button',
+        tabindex: '0',
+        'aria-label': `Edit ${wk.name}`,
+        title: 'Click to edit · long-press or right-click for more options',
+      },
         h('div', { class: 'workout-head compact' },
           h('h3', { class: 'workout-name' }, wk.name),
-          h('button', {
-            type: 'button',
-            class: 'btn small',
-            onClick: () => beginWorkoutEdit(wk.id),
-          }, svgIcon('i-edit'), 'Edit'),
         ),
         h('div', { class: 'plan-meta-row' },
           assignedDays.size
@@ -2266,11 +2438,14 @@ function renderPlanTab() {
           h('span', { class: 'plan-meta-text' }, `· ${workoutSummaryLine(wk.exercises)}`),
         ),
         wk.exercises.length
-          ? buildExercisePreview(wk.exercises, {
-              onMore: () => beginWorkoutEdit(wk.id),
-            })
+          ? buildExercisePreview(wk.exercises, { interactive: false })
           : null,
       );
+      attachCardInteractions(card, {
+        onClick: () => beginWorkoutEdit(wk.id),
+        onLongPress: () => openWorkoutOptionsDialog(wk),
+      });
+      return card;
     }),
   ));
 
@@ -2293,7 +2468,7 @@ function renderStatsTab() {
     h('div', { class: 'section-head' },
       h('div', {},
         h('h1', { class: 'section-title' }, 'Statistics & Personal Records'),
-        h('p', { class: 'section-sub' }, 'Personal records, progression charts, and quarterly workout history.'),
+        h('p', { class: 'section-sub' }, 'Personal records, progression charts, and workout history.'),
       ),
       h('div', { class: 'chips', role: 'tablist', 'aria-label': 'Time range' },
         ...STAT_RANGES.map((r) => h('button', {
@@ -2319,12 +2494,12 @@ function renderStatsTab() {
       h('div', { class: 'kpi-card' },
         h('span', { class: 'kpi-label' }, 'Total Volume'),
         h('span', { class: 'kpi-val' }, volumeText(summary.totalVolumeKg || 0, u)),
-        h('span', { class: 'kpi-sub' }, `in ${u.toUpperCase()}`),
+        h('span', { class: 'kpi-sub' }, 'weight × reps'),
       ),
       h('div', { class: 'kpi-card' },
-        h('span', { class: 'kpi-label' }, 'History Files'),
-        h('span', { class: 'kpi-val' }, String(summary.quarterCount || 0)),
-        h('span', { class: 'kpi-sub' }, '1 file per quarter'),
+        h('span', { class: 'kpi-label' }, 'Weekly Streak'),
+        h('span', { class: 'kpi-val' }, plural(summary.currentStreakWeeks || 0, 'week')),
+        h('span', { class: 'kpi-sub' }, 'in a row with a workout'),
       ),
     ),
   ];
@@ -2681,6 +2856,22 @@ function bindEvents() {
     }
   });
 
+  // Workout options dialog buttons (duplicate & share)
+  $('share-duplicate').addEventListener('click', () => {
+    const target = shareTargetWorkout;
+    $('share-dialog').close();
+    if (target) duplicateWorkout(target);
+  });
+  $('share-single').addEventListener('click', () => {
+    const target = shareTargetWorkout;
+    $('share-dialog').close();
+    if (target) shareWorkoutsJson(target);
+  });
+  $('share-all').addEventListener('click', () => {
+    $('share-dialog').close();
+    shareWorkoutsJson(null);
+  });
+
   // Google Drive dialog buttons
   $('drive-connect').addEventListener('click', () => runSync(true));
   $('drive-overwrite').addEventListener('click', async () => {
@@ -2692,7 +2883,7 @@ function bindEvents() {
     if (ok) runSync(true, { overwriteUnreadable: true });
   });
   $('drive-disconnect').addEventListener('click', async () => {
-    await drive.disconnect();
+    await drive.disconnect().catch(() => {}); // revoking needs Google's script; disconnect locally even when offline
     store.setConnected(false);
     store.setSynced(false);
     store.setDirty(false);
@@ -2733,13 +2924,15 @@ function bindEvents() {
 
   // Sync across tabs in the same browser
   window.addEventListener('storage', (ev) => {
-    store.invalidateCache(ev.key);
+    const key = ev.key; // null when another tab cleared storage
+    store.invalidateCache(key);
     applyTheme();
-    plan = store.loadPlan();
-    active = store.loadActiveWorkout();
     updateDriveButton();
     if ($('settings-dialog').open) openSettingsDialog();
     if ($('drive-dialog').open) openDriveDialog();
+    if (key !== null && !store.isDataKey(key)) return;
+    if ((key === null || key === store.PLAN_KEY) && !editingWorkoutId) plan = store.loadPlan();
+    if (key === null || key === store.ACTIVE_KEY) active = store.loadActiveWorkout();
     render();
   });
 
@@ -2747,8 +2940,8 @@ function bindEvents() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && active) syncWakeLock(true);
     if (!document.hidden && clientId && store.isConnected()) {
-      if (drive.hasToken()) runSync(false);
-      else updateDriveButton();
+      if (!drive.hasToken()) updateDriveButton();
+      else if (store.isDirty() || Date.now() - store.getLastSync() > 60_000) runSync(false);
     }
   });
   window.addEventListener('online', () => {

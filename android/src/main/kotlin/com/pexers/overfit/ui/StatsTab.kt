@@ -89,9 +89,9 @@ fun StatsTab(
     ) {
         // Header & Range Filter
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Statistics & PR history", style = MaterialTheme.typography.headlineSmall)
+            Text("Statistics & Personal Records", style = MaterialTheme.typography.headlineSmall)
             Text(
-                text = "${plural(summary.quarterCount, "quarterly file")} stored",
+                text = "Personal records, progression charts, and workout history.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -114,12 +114,12 @@ fun StatsTab(
 
         // 2x2 KPI Cards
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KpiCard("Workouts", "${summary.totalWorkouts}", "${summary.activeDays} active days", Modifier.weight(1f))
-            KpiCard("Weekly streak", "${summary.currentStreakWeeks} wk", "consecutive", Modifier.weight(1f))
+            KpiCard("Workouts", "${summary.totalWorkouts}", plural(summary.activeDays, "active day"), Modifier.weight(1f))
+            KpiCard("Completed sets", "${summary.totalSets}", "${plural(summary.prs.size, "exercise")} tracked", Modifier.weight(1f))
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KpiCard("Completed sets", "${summary.totalSets}", plural(summary.prs.size, "exercise"), Modifier.weight(1f))
-            KpiCard("Total volume", formatVolume(summary.totalVolumeKg, unit), "in ${unit.uppercase()}", Modifier.weight(1f))
+            KpiCard("Total volume", formatVolume(summary.totalVolumeKg, unit), "weight × reps", Modifier.weight(1f))
+            KpiCard("Weekly streak", plural(summary.currentStreakWeeks, "week"), "in a row with a workout", Modifier.weight(1f))
         }
 
         // Exercise Progress & PR Chart

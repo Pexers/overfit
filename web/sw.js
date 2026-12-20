@@ -1,5 +1,5 @@
 // Offline support: caches the app shell on install and caches exercise illustrations on demand.
-const CACHE = 'overfit-v20';
+const CACHE = 'overfit-v21';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'core/overfit.mjs', 'lib/store.js', 'lib/drive.js', 'lib/charts.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

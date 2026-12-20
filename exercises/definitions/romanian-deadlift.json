@@ -1,0 +1,329 @@
+{
+  "id": "romanian-deadlift",
+  "name": "Romanian Deadlift",
+  "category": "legs",
+  "equipment": "Barbell",
+  "frames": [
+    {
+      "label": "Start",
+      "figure": {
+        "head": [
+          262,
+          142,
+          0.96,
+          4,
+          "side",
+          1
+        ],
+        "neck": [
+          256,
+          170
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            256,
+            170
+          ],
+          "hip": [
+            256,
+            294
+          ],
+          "facing": 1
+        },
+        "legR": {
+          "hip": [
+            252,
+            294
+          ],
+          "knee": [
+            255,
+            376
+          ],
+          "ankle": [
+            248,
+            452
+          ],
+          "foot": [
+            282,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            260,
+            294
+          ],
+          "knee": [
+            267,
+            376
+          ],
+          "ankle": [
+            260,
+            452
+          ],
+          "foot": [
+            296,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            260,
+            188
+          ],
+          "elbow": [
+            266,
+            254
+          ],
+          "wrist": [
+            272,
+            316
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "overhand",
+          "palmSide": -1
+        },
+        "armL": {
+          "shoulder": [
+            256,
+            190
+          ],
+          "elbow": [
+            262,
+            256
+          ],
+          "wrist": [
+            268,
+            318
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "overhand",
+          "palmSide": -1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 466
+        },
+        {
+          "type": "barbell",
+          "layer": "front",
+          "left": [
+            264,
+            318
+          ],
+          "right": [
+            272,
+            318
+          ],
+          "plateSide": [
+            268,
+            318,
+            40
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            358,
+            314
+          ],
+          "to": [
+            358,
+            396
+          ],
+          "dashed": true
+        },
+        {
+          "type": "straight",
+          "from": [
+            204,
+            294
+          ],
+          "to": [
+            154,
+            294
+          ],
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "Hinge",
+      "figure": {
+        "head": [
+          342,
+          248,
+          0.96,
+          64,
+          "side",
+          1
+        ],
+        "neck": [
+          315,
+          259
+        ],
+        "torso": {
+          "canonical": "side",
+          "neck": [
+            315,
+            259
+          ],
+          "hip": [
+            198,
+            302
+          ],
+          "facing": 1,
+          "gluteExtra": 5
+        },
+        "legR": {
+          "hip": [
+            195,
+            300
+          ],
+          "knee": [
+            240,
+            373
+          ],
+          "ankle": [
+            248,
+            450
+          ],
+          "foot": [
+            282,
+            464
+          ],
+          "floorY": 464,
+          "thighW": 16,
+          "calfW": 10.2,
+          "frontSide": -1
+        },
+        "legL": {
+          "hip": [
+            198,
+            302
+          ],
+          "knee": [
+            250,
+            375
+          ],
+          "ankle": [
+            260,
+            452
+          ],
+          "foot": [
+            296,
+            466
+          ],
+          "floorY": 466,
+          "thighW": 16.8,
+          "calfW": 10.8,
+          "frontSide": -1
+        },
+        "armR": {
+          "shoulder": [
+            301,
+            269
+          ],
+          "elbow": [
+            291,
+            334
+          ],
+          "wrist": [
+            281,
+            394
+          ],
+          "upperW": 10,
+          "lowerW": 7.5,
+          "bicepsSide": 1,
+          "grip": "overhand",
+          "palmSide": -1
+        },
+        "armL": {
+          "shoulder": [
+            297,
+            273
+          ],
+          "elbow": [
+            287,
+            338
+          ],
+          "wrist": [
+            278,
+            396
+          ],
+          "upperW": 10.6,
+          "lowerW": 8,
+          "bicepsSide": 1,
+          "grip": "overhand",
+          "palmSide": -1
+        }
+      },
+      "equipment": [
+        {
+          "type": "floor",
+          "layer": "behind",
+          "y": 466
+        },
+        {
+          "type": "barbell",
+          "layer": "front",
+          "left": [
+            274,
+            396
+          ],
+          "right": [
+            282,
+            396
+          ],
+          "plateSide": [
+            278,
+            396,
+            40
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "type": "straight",
+          "from": [
+            364,
+            396
+          ],
+          "to": [
+            364,
+            314
+          ]
+        },
+        {
+          "type": "straight",
+          "from": [
+            106,
+            302
+          ],
+          "to": [
+            156,
+            302
+          ]
+        }
+      ]
+    }
+  ]
+}

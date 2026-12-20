@@ -1,19 +1,11 @@
 package com.pexers.overfit.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -23,6 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerSnapDistance
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,19 +29,21 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -57,6 +55,8 @@ import com.pexers.overfit.R
 import com.pexers.overfit.core.MAX_REPS
 import com.pexers.overfit.core.MAX_SETS_PER_EXERCISE
 import com.pexers.overfit.core.exerciseById
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 data class StageSetItem(
     val weightKg: Double,
@@ -97,10 +97,47 @@ fun ColumnScope.ExerciseStage(
     val dark = LocalOverfitDarkTheme.current
     val gold = if (dark) OverfitGoldDark else OverfitGoldLight
     val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     var zoomedFrame by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val totalEx = exercises.size
     val idx = currentIndex.coerceIn(0, (totalEx - 1).coerceAtLeast(0))
+    val pagerState = rememberPagerState(initialPage = idx, pageCount = { totalEx })
+    val latestIdx by rememberUpdatedState(idx)
+    val latestOnSelect by rememberUpdatedState(onSelectIndex)
+    var prevTotalEx by remember { mutableStateOf(totalEx) }
+
+    LaunchedEffect(idx, totalEx) {
+        val target = idx.coerceIn(0, (totalEx - 1).coerceAtLeast(0))
+        val countChanged = totalEx != prevTotalEx
+        prevTotalEx = totalEx
+        if (pagerState.currentPage != target) {
+            if (countChanged) {
+                pagerState.scrollToPage(target)
+            } else if (!pagerState.isScrollInProgress) {
+                pagerState.animateScrollToPage(target)
+            }
+        }
+    }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+            .distinctUntilChanged()
+            .collect { page ->
+                if (page != latestIdx && page in 0 until pagerState.pageCount) {
+                    latestOnSelect(page)
+                }
+            }
+    }
+
+    fun jumpToPage(target: Int) {
+        val clamped = target.coerceIn(0, (totalEx - 1).coerceAtLeast(0))
+        onSelectIndex(clamped)
+        if (pagerState.currentPage != clamped) {
+            scope.launch { pagerState.animateScrollToPage(clamped) }
+        }
+    }
+
+    val activePage = pagerState.currentPage.coerceIn(0, (totalEx - 1).coerceAtLeast(0))
 
     // Segmented step progress bar + exercise stepper arrows.
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -112,7 +149,7 @@ fun ColumnScope.ExerciseStage(
                 val item = exercises[i]
                 val segColor = when {
                     item.done -> MaterialTheme.colorScheme.primary
-                    i == idx -> gold
+                    i == activePage -> gold
                     else -> MaterialTheme.colorScheme.outlineVariant
                 }
                 Box(
@@ -121,7 +158,7 @@ fun ColumnScope.ExerciseStage(
                         .height(5.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(segColor)
-                        .clickable { onSelectIndex(i) },
+                        .clickable { jumpToPage(i) },
                 )
             }
         }
@@ -133,9 +170,9 @@ fun ColumnScope.ExerciseStage(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(
-                    onClick = { onSelectIndex((idx - 1).coerceAtLeast(0)) },
-                    enabled = idx > 0,
-                    modifier = Modifier.size(48.dp),
+                    onClick = { jumpToPage(activePage - 1) },
+                    enabled = activePage > 0,
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Icon(painterResource(R.drawable.ic_left), contentDescription = "Previous exercise", modifier = Modifier.size(20.dp))
                 }
@@ -145,13 +182,13 @@ fun ColumnScope.ExerciseStage(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        "Exercise ${idx + 1} of $totalEx",
+                        "Exercise ${activePage + 1} of $totalEx",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (!isEditMode) {
-                        val currentEx = exercises[idx]
+                        val currentEx = exercises[activePage]
                         if (currentEx.done) {
                             Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                                 Text(
@@ -173,9 +210,9 @@ fun ColumnScope.ExerciseStage(
                 }
 
                 IconButton(
-                    onClick = { onSelectIndex((idx + 1).coerceAtMost(totalEx - 1)) },
-                    enabled = idx < totalEx - 1,
-                    modifier = Modifier.size(48.dp),
+                    onClick = { jumpToPage(activePage + 1) },
+                    enabled = activePage < totalEx - 1,
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Icon(painterResource(R.drawable.ic_right), contentDescription = "Next exercise", modifier = Modifier.size(20.dp))
                 }
@@ -183,38 +220,20 @@ fun ColumnScope.ExerciseStage(
         }
     }
 
-    // Borderless full-height focused exercise stage — swipe horizontally to switch exercises.
-    AnimatedContent(
-        targetState = idx,
+    // Native HorizontalPager: standard live finger-tracking swipe with responsive flick/positional snap.
+    HorizontalPager(
+        state = pagerState,
+        key = { page -> "${page}_${exercises.getOrNull(page)?.exerciseId.orEmpty()}" },
+        beyondViewportPageCount = 1,
+        userScrollEnabled = totalEx > 1,
+        flingBehavior = PagerDefaults.flingBehavior(
+            state = pagerState,
+            pagerSnapDistance = PagerSnapDistance.atMost(1),
+            snapPositionalThreshold = 0.25f,
+        ),
         modifier = Modifier
             .weight(1f)
-            .fillMaxWidth()
-            .pointerInput(idx, totalEx) {
-                if (totalEx <= 1) return@pointerInput
-                var dragTotal = 0f
-                detectHorizontalDragGestures(
-                    onDragStart = { dragTotal = 0f },
-                    onDragCancel = { dragTotal = 0f },
-                    onHorizontalDrag = { _, dragAmount -> dragTotal += dragAmount },
-                    onDragEnd = {
-                        val thresholdPx = 56.dp.toPx()
-                        if (dragTotal <= -thresholdPx && idx < totalEx - 1) {
-                            onSelectIndex(idx + 1)
-                        } else if (dragTotal >= thresholdPx && idx > 0) {
-                            onSelectIndex(idx - 1)
-                        }
-                        dragTotal = 0f
-                    },
-                )
-            },
-        transitionSpec = {
-            if (targetState >= initialState) {
-                (slideInHorizontally { it / 4 } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 } + fadeOut())
-            } else {
-                (slideInHorizontally { -it / 4 } + fadeIn()) togetherWith (slideOutHorizontally { it / 4 } + fadeOut())
-            }
-        },
-        label = "ExerciseStageTransition",
+            .fillMaxWidth(),
     ) { targetIdx ->
         val safeIdx = targetIdx.coerceIn(0, (exercises.size - 1).coerceAtLeast(0))
         val ex = exercises[safeIdx]
@@ -324,15 +343,12 @@ fun ColumnScope.ExerciseStage(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(
-                        onClick = { onAddSet(safeIdx) },
+                    SecondaryActionButton(
+                        text = "Add",
+                        iconRes = R.drawable.ic_plus,
                         enabled = sets.size < MAX_SETS_PER_EXERCISE,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_plus), contentDescription = null, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.size(4.dp))
-                        Text("Add set", style = MaterialTheme.typography.labelMedium)
-                    }
+                        onClick = { onAddSet(safeIdx) },
+                    )
                 }
 
                 Column(

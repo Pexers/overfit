@@ -33,8 +33,13 @@ test('web app: every core import exists, offline shell files exist, and all 2-fr
   assert.match(html, /id="drive-sync-value"/);
 
   const catalog = core.exercises();
-  assert.equal(catalog.length, 26);
+  assert.equal(catalog.length, 27);
   assert.equal(core.imagesPerExercise(), 2);
+  const rdl = core.exercise('romanian-deadlift');
+  assert.equal(rdl.name, 'Romanian Deadlift');
+  assert.equal(rdl.category, 'legs');
+  assert.equal(rdl.equipment, 'Barbell');
+  assert.equal(rdl.weighted, true);
   const bodyweightIds = catalog.filter((ex) => !ex.weighted).map((ex) => ex.id).sort();
   assert.deepEqual(bodyweightIds, ['close-grip-push-up', 'decline-crunches', 'pistol-squats', 'side-hip-raise']);
   assert.equal(core.exercise('hand-grip').weighted, true);
@@ -45,7 +50,7 @@ test('web app: every core import exists, offline shell files exist, and all 2-fr
 
   // Dumbbell Bench Press angles are 4 standalone exercises grouped via group/groupOrder (no numeric degree values).
   const dbGroups = core.findExerciseGroups('', 'all');
-  assert.equal(dbGroups.length, 23);
+  assert.equal(dbGroups.length, 24);
   const dbGroup = dbGroups.find((g) => g.id === 'dumbbell-bench-press');
   assert.ok(dbGroup, 'dumbbell-bench-press picker group must exist');
   assert.deepEqual(dbGroup.exercises.map((e) => e.id), [
@@ -87,7 +92,7 @@ test('web app: every core import exists, offline shell files exist, and all 2-fr
       assert.ok(statSync(imgUrl).size > 500, `generated image ${frame.file} looks empty`);
     }
   }
-  assert.equal(totalFrames, 52);
+  assert.equal(totalFrames, 54);
 });
 
 test('compiled core v3: per-set weights, reusable workouts, bodyweight Reps PRs, multi-workout days, color presets, tombstones, and JSON backup', () => {
@@ -206,9 +211,35 @@ test('compiled core v3: per-set weights, reusable workouts, bodyweight Reps PRs,
   // Backup JSON export & import round-trip.
   const backupText = core.createBackupJson(plan, [quarter], true);
   const restored = core.importBackupJson(backupText, '2026-Q4');
+  assert.equal(restored.isShared, false);
   assert.deepEqual(restored.plan.workouts, plan.workouts);
   assert.deepEqual(restored.plan.schedule, plan.schedule);
   assert.equal(Object.keys(restored.quarters['2026-Q4'].entries).length, 13);
+
+  // Share single workout & full plan (without history/statistics) + additive merge on import.
+  const singleShare = core.createShareJson(plan, 'wk_push_forearms');
+  assert.equal(singleShare.includes('2026-Q4'), false);
+  const parsedShare = core.importBackupJson(singleShare, '2026-Q4');
+  assert.equal(parsedShare.isShared, true);
+  assert.deepEqual(parsedShare.plan.workouts.map((w) => w.id), ['wk_push_forearms']);
+  assert.deepEqual(parsedShare.plan.schedule.mon, ['wk_push_forearms']);
+  assert.deepEqual(parsedShare.quarters, {});
+  const mergedWithShare = core.addSharedWorkouts(plan, parsedShare.plan);
+  assert.equal(mergedWithShare.workouts.length, plan.workouts.length + 1);
+  assert.notEqual(mergedWithShare.workouts[0].id, 'wk_push_forearms');
+
+  const fullShare = core.createShareJson(plan, null);
+  assert.equal(fullShare.includes('2026-Q4'), false);
+  const parsedFullShare = core.importBackupJson(fullShare, '2026-Q4');
+  assert.equal(parsedFullShare.isShared, true);
+  assert.equal(parsedFullShare.plan.workouts.length, plan.workouts.length);
+
+  // Duplicate workout clones exercises unscheduled with a unique (copy) name.
+  const duplicated = core.duplicatePlanWorkout(plan, 'wk_push_forearms');
+  assert.equal(duplicated.workouts.length, plan.workouts.length + 1);
+  assert.notEqual(duplicated.workouts[0].id, 'wk_push_forearms');
+  assert.match(duplicated.workouts[0].name, /\(copy\)$/);
+  assert.equal(Object.values(duplicated.schedule).flat().includes(duplicated.workouts[0].id), false);
 });
 
 test('web store caches quarters in memory and refreshes on storage invalidation', () => {

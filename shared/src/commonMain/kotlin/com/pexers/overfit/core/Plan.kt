@@ -157,6 +157,33 @@ data class Plan(
         return copy(workouts = nextWorkouts, schedule = nextSchedule).touched(now)
     }
 
+    /** Duplicates [workoutId] into a new unscheduled workout with fresh IDs and a unique "(copy)" name. */
+    fun duplicateWorkout(workoutId: String, now: Long = nowMillis()): Plan {
+        val source = workout(workoutId) ?: return this
+        if (workouts.size >= MAX_WORKOUTS) return this
+        val usedIds = workouts.mapTo(HashSet()) { it.id }
+        var copyId: String
+        do {
+            copyId = "w_${newId()}"
+        } while (!usedIds.add(copyId))
+        val existingNames = workouts.mapTo(HashSet()) { it.name.trim().lowercase() }
+        val base = source.name.trim().ifEmpty { "Workout" }
+        var copyName = "${base.take(53)} (copy)"
+        var n = 2
+        while (copyName.lowercase() in existingNames) {
+            val suffix = " (copy $n)"
+            copyName = "${base.take((60 - suffix.length).coerceAtLeast(1))}$suffix"
+            n += 1
+        }
+        val copy = WorkoutTemplate(
+            id = copyId,
+            name = copyName,
+            exercises = source.exercises.map { ex -> ex.copy(id = newId()) },
+            createdAt = now,
+        )
+        return copy(workouts = (listOf(copy) + workouts).take(MAX_WORKOUTS)).touched(now)
+    }
+
     fun withDaySchedule(dayId: String, workoutIds: List<String>, now: Long = nowMillis()): Plan {
         val key = if (dayId in DAY_IDS) dayId else "mon"
         val validIds = workouts.mapTo(HashSet()) { it.id }

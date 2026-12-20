@@ -1,14 +1,12 @@
 package com.pexers.overfit.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,16 +18,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,13 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pexers.overfit.R
 import com.pexers.overfit.core.ActiveSet
@@ -184,15 +176,16 @@ fun TrainTab(
                     Icon(painterResource(R.drawable.ic_dumbbell), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Rest day", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Assign workouts to $dayLabel in Plan, or start any saved workout right now.",
+                        if (extra.isNotEmpty()) "Assign workouts to $dayLabel in Plan, or start any saved workout below."
+                        else "Create a workout in Plan and assign it to $dayLabel.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Button(onClick = onOpenPlan) {
-                        Icon(painterResource(R.drawable.ic_plan), contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(6.dp))
-                        Text("Open Plan")
-                    }
+                    PrimaryActionButton(
+                        text = "Open Plan",
+                        iconRes = R.drawable.ic_plan,
+                        onClick = onOpenPlan,
+                    )
                     if (extra.isNotEmpty()) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -302,17 +295,17 @@ private fun TrainWorkoutCard(
 
                 if (onStart != null) {
                     if (log != null) {
-                        OutlinedButton(onClick = onStart) {
-                            Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text("Redo")
-                        }
+                        SecondaryActionButton(
+                            text = "Redo",
+                            iconRes = R.drawable.ic_play,
+                            onClick = onStart,
+                        )
                     } else {
-                        Button(onClick = onStart) {
-                            Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.size(6.dp))
-                            Text("Start")
-                        }
+                        PrimaryActionButton(
+                            text = "Start",
+                            iconRes = R.drawable.ic_play,
+                            onClick = onStart,
+                        )
                     }
                 }
             }
@@ -402,51 +395,27 @@ private fun ActiveWorkoutView(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Compact top bar: workout name + hidden-by-default tap-to-reveal timer + quiet controls.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_lock),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(15.dp),
-                )
-                Text(
-                    active.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+        // Standard full-screen header: close/discard + title on left, timer + optional Finish on right.
+        ScreenHeaderBar(
+            title = active.name,
+            onBack = onDiscard,
+            backIconRes = R.drawable.ic_close,
+            backContentDescription = "Discard workout",
+            actions = {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
                     color = if (timerVisible) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.clickable {
-                        timerVisible = !timerVisible
-                        if (timerVisible) {
-                            elapsedSec = ((System.currentTimeMillis() - active.startedAt) / 1000L).coerceAtLeast(0L)
-                        }
-                    },
+                    modifier = Modifier
+                        .height(38.dp)
+                        .clickable {
+                            timerVisible = !timerVisible
+                            if (timerVisible) {
+                                elapsedSec = ((System.currentTimeMillis() - active.startedAt) / 1000L).coerceAtLeast(0L)
+                            }
+                        },
                 ) {
                     Row(
-                        modifier = Modifier.padding(
-                            horizontal = if (timerVisible) 10.dp else 8.dp,
-                            vertical = 5.dp,
-                        ),
+                        modifier = Modifier.padding(horizontal = if (timerVisible) 12.dp else 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
@@ -454,12 +423,12 @@ private fun ActiveWorkoutView(
                             painterResource(R.drawable.ic_clock),
                             contentDescription = if (timerVisible) "Hide workout timer" else "Show workout timer",
                             tint = if (timerVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(15.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                         if (timerVisible) {
                             Text(
                                 formatDuration(elapsedSec),
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -468,23 +437,14 @@ private fun ActiveWorkoutView(
                 }
 
                 if (active.completedSets > 0 && !isFinalStep) {
-                    TextButton(
+                    PrimaryActionButton(
+                        text = "Finish",
+                        iconRes = R.drawable.ic_check,
                         onClick = { onFinish(active) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                    ) {
-                        Text("Finish", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    }
+                    )
                 }
-
-                TextButton(
-                    onClick = onDiscard,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                ) {
-                    Text("Discard", style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
+            },
+        )
 
         ExerciseStage(
             exercises = active.exercises.map { StageExerciseItem(exerciseId = it.exerciseId, done = it.done) },

@@ -1,8 +1,10 @@
 package com.pexers.overfit.ui
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.core.content.FileProvider
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -71,13 +73,14 @@ import com.pexers.overfit.core.OverfitDataException
 import com.pexers.overfit.core.PlannedExercise
 import com.pexers.overfit.core.QuarterHistory
 import com.pexers.overfit.core.WorkoutLog
-import com.pexers.overfit.core.WorkoutPr
 import com.pexers.overfit.core.WorkoutTemplate
 import com.pexers.overfit.core.defaultPlannedSets
 import com.pexers.overfit.core.evaluateWorkoutPrDetails
 import com.pexers.overfit.core.exportBackup
+import com.pexers.overfit.core.exportSharedWorkouts
 import com.pexers.overfit.core.finishWorkout
 import com.pexers.overfit.core.latestWeightsByExercise
+import com.pexers.overfit.core.mergeSharedWorkouts
 import com.pexers.overfit.core.newId
 import com.pexers.overfit.core.parseBackup
 import com.pexers.overfit.core.quarterOfDate
@@ -340,6 +343,40 @@ private fun OverfitApp() {
         }
     }
 
+    fun shareWorkoutsJson(workout: WorkoutTemplate?) {
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = exportSharedWorkouts(store.plan.value, workout?.id)
+                    val dir = File(context.cacheDir, "shares").apply { mkdirs() }
+                    dir.listFiles()?.forEach { it.delete() }
+                    val slug = workout?.name
+                        ?.lowercase()
+                        ?.replace(Regex("[^a-z0-9]+"), "-")
+                        ?.trim('-')
+                        ?.take(40)
+                        ?.ifEmpty { "workout" }
+                        ?: "workout-plan"
+                    val file = File(dir, "overfit-$slug.json")
+                    file.writeText(json)
+                    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                }
+            }
+            result.onSuccess { uri ->
+                val title = if (workout != null) "Share \"${workout.name}\"" else "Share Overfit workout plan"
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, title)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(sendIntent, title))
+            }.onFailure {
+                snackbar.showSnackbar("Could not prepare share file.")
+            }
+        }
+    }
+
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -351,10 +388,17 @@ private fun OverfitApp() {
                 }
             }
             result.onSuccess { bundle ->
-                for ((_, q) in bundle.quarters) store.saveQuarter(q)
-                store.editPlan { bundle.plan.touched() }
-                sync.schedulePush()
-                snackbar.showSnackbar("Imported ${bundle.plan.workouts.size} workouts (${bundle.quarters.size} quarter files).")
+                if (bundle.isShared) {
+                    val addedCount = bundle.plan.workouts.size
+                    store.editPlan { cur -> mergeSharedWorkouts(cur, bundle.plan) }
+                    sync.schedulePush()
+                    snackbar.showSnackbar("Added ${plural(addedCount, "shared workout")}.")
+                } else {
+                    for ((_, q) in bundle.quarters) store.saveQuarter(q)
+                    store.editPlan { bundle.plan.touched() }
+                    sync.schedulePush()
+                    snackbar.showSnackbar("Imported ${plural(bundle.plan.workouts.size, "workout")} and your workout history.")
+                }
             }.onFailure { e ->
                 snackbar.showSnackbar(e.message ?: "Not a valid Overfit backup file.")
             }
@@ -654,7 +698,13 @@ private fun OverfitApp() {
                     plan = plan,
                     onStartCreateWorkout = { startCreateWorkoutDraft() },
                     onStartEditWorkout = { wk -> startEditWorkoutDraft(wk) },
-                    onInspectExercise = { ex -> inspecting = ex },
+                    onDuplicateWorkout = { wk ->
+                        store.editPlan { it.duplicateWorkout(wk.id) }
+                        sync.schedulePush()
+                        scope.launch { snackbar.showSnackbar("Duplicated \"${wk.name}\".") }
+                    },
+                    onShareWorkout = { wk -> shareWorkoutsJson(wk) },
+                    onShareAllWorkouts = { shareWorkoutsJson(null) },
                 )
 
                 tab == "stats" && !locked -> StatsTab(
