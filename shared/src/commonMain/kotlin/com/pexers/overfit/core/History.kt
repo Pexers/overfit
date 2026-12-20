@@ -158,20 +158,20 @@ fun parseQuarterHistory(text: String): QuarterHistory {
     val raw = try {
         parseJson(text)
     } catch (_: Throwable) {
-        throw OverfitDataException(NOT_HISTORY)
+        throw OverfitDataException(NOT_HISTORY, incompatibleRemote = true)
     }
     return normalizeQuarterHistory(raw)
 }
 
 fun normalizeQuarterHistory(raw: Any?): QuarterHistory {
-    val o = raw as? Map<*, *> ?: throw OverfitDataException(NOT_HISTORY)
-    val version = o.number("version") ?: throw OverfitDataException(NOT_HISTORY)
+    val o = raw as? Map<*, *> ?: throw OverfitDataException(NOT_HISTORY, incompatibleRemote = true)
+    val version = o.number("version") ?: throw OverfitDataException(NOT_HISTORY, incompatibleRemote = true)
     if (version > HISTORY_VERSION) {
         throw OverfitDataException("History saved by a newer version of Overfit. Update the app to sync.")
     }
-    if (version < 1.0 || version % 1.0 != 0.0) throw OverfitDataException(NOT_HISTORY)
+    if (version < 1.0 || version % 1.0 != 0.0) throw OverfitDataException(NOT_HISTORY, incompatibleRemote = true)
 
-    val quarter = o.string("quarter")?.takeIf(::isValidQuarter) ?: throw OverfitDataException(NOT_HISTORY)
+    val quarter = o.string("quarter")?.takeIf(::isValidQuarter) ?: throw OverfitDataException(NOT_HISTORY, incompatibleRemote = true)
     val updated = parseTime(o.string("updated"))
 
     val entries = LinkedHashMap<String, WorkoutLog>()

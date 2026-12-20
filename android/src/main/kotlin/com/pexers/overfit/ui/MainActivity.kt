@@ -488,7 +488,19 @@ private fun OverfitApp() {
                                 },
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text(if (syncing) "Syncing" else if (store.driveConnected) "Synced" else "Sync")
+                            Text(
+                                text = when {
+                                    syncing -> "Syncing"
+                                    !store.driveConnected -> "Sync"
+                                    syncErr != null -> "Sync error"
+                                    else -> "Synced"
+                                },
+                                color = if (store.driveConnected && syncErr != null && !syncing) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                            )
                         }
                         IconButton(onClick = { settingsOpen = true }) {
                             Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
@@ -701,8 +713,16 @@ private fun OverfitApp() {
             syncing = syncing,
             quarterCount = quarters.size,
             syncError = syncErr,
+            canOverwriteCloud = store.syncCanOverwrite,
             onConnectOrSync = {
                 if (store.driveConnected && !store.driveNeedsAuth) sync.launch() else startDriveConnect()
+            },
+            onOverwriteCloud = {
+                if (store.driveConnected && !store.driveNeedsAuth) {
+                    sync.launch(overwriteUnreadable = true)
+                } else {
+                    startDriveConnect()
+                }
             },
             onDisconnect = {
                 store.driveConnected = false
@@ -710,6 +730,7 @@ private fun OverfitApp() {
                 store.driveNeedsAuth = false
                 store.driveDirty = false
                 store.syncError = null
+                store.syncCanOverwrite = false
                 store.changed()
                 driveOpen = false
             },

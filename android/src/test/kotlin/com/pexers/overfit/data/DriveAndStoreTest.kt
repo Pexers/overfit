@@ -5,6 +5,7 @@ import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Status
 import com.pexers.overfit.core.LoggedExercise
 import com.pexers.overfit.core.LoggedSet
+import com.pexers.overfit.core.OverfitDataException
 import com.pexers.overfit.core.PLAN_FILE
 import com.pexers.overfit.core.PlannedExercise
 import com.pexers.overfit.core.PlannedSet
@@ -205,6 +206,41 @@ class DriveAndStoreTest {
             assertTrue(quarterFileName("2026-Q4") in namesOnDrive)
             assertFalse("Expired quarter (>10 years) should be pruned from Drive", quarterFileName("2016-Q1") in namesOnDrive)
             assertFalse(store.driveDirty)
+
+            // Seamless v2 remote plan migrates automatically and re-uploads as v3 without failing.
+            val planId = driveFiles.entries.first { it.value.first == PLAN_FILE }.key
+            store.synced = true
+            driveFiles[planId] = PLAN_FILE to """{"version":2,"updated":"2027-01-01T00:00:00.000Z","workouts":[{"id":"wk_v2","name":"Cloud Push","exercises":[{"id":"e1","exerciseId":"bench-press","sets":3,"reps":10,"weightKg":60}]}],"schedule":{"mon":["wk_v2"]}}"""
+            Sync.syncWithDrive(drive, store, currentQuarter = "2026-Q4")
+            assertEquals("wk_v2", store.plan.value.workouts.single().id)
+            assertEquals(defaultPlannedSets(3, 10, 60.0), store.plan.value.workouts.single().exercises.single().sets)
+            assertTrue(driveFiles[planId]!!.second.contains(""""version":3"""))
+
+            // Genuinely corrupt remote overfit.json fails cleanly as overwritable, then recovers via overwriteUnreadable while preserving valid quarters.
+            driveFiles[planId] = PLAN_FILE to "{corrupt"
+            val corruptErr = try {
+                Sync.syncWithDrive(drive, store, currentQuarter = "2026-Q4")
+                fail("Expected OverfitDataException for corrupt remote plan")
+                null
+            } catch (e: OverfitDataException) {
+                e
+            }
+            assertTrue(corruptErr!!.incompatibleRemote)
+
+            Sync.syncWithDrive(drive, store, currentQuarter = "2026-Q4", overwriteUnreadable = true)
+            assertTrue(driveFiles[planId]!!.second.contains(""""version":3"""))
+            assertTrue(quarterFileName("2026-Q4") in driveFiles.values.map { it.first })
+
+            // Future-version remote file is never overwritten even when overwriteUnreadable=true.
+            driveFiles[planId] = PLAN_FILE to """{"version":99,"workouts":[]}"""
+            val futureErr = try {
+                Sync.syncWithDrive(drive, store, currentQuarter = "2026-Q4", overwriteUnreadable = true)
+                fail("Expected OverfitDataException for future-version remote plan")
+                null
+            } catch (e: OverfitDataException) {
+                e
+            }
+            assertFalse(futureErr!!.incompatibleRemote)
 
             failUnauthorized = true
             try {

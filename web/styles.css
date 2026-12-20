@@ -2131,6 +2131,8 @@ dialog.dialog.fixed-h form {
 .status-pill.busy .status-dot { background: var(--accent); animation: sync-pulse 1s ease-in-out infinite alternate; }
 .status-pill.error .status-dot { background: var(--danger); }
 .state { font-size: 0.86rem; color: var(--muted); min-height: 1.2em; }
+.state.error { color: var(--danger); }
+#drive-overwrite { width: 100%; }
 
 /* Privacy doc page */
 .doc {

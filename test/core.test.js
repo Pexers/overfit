@@ -95,7 +95,15 @@ test('compiled core v3: per-set weights, reusable workouts, bodyweight Reps PRs,
   const quarter = JSON.parse(fixture('quarter-2026-Q4.json'));
 
   assert.deepEqual(core.cleanPlan(plan), plan);
-  assert.throws(() => core.cleanPlan({ version: 2, workouts: [] }));
+  const migratedV2 = core.cleanPlan({
+    version: 2,
+    workouts: [{ id: 'wk_v2', name: 'Push', exercises: [{ id: 'e1', exerciseId: 'bench-press', sets: 3, reps: 8, weightKg: 70 }] }],
+    schedule: { mon: ['wk_v2'] },
+  });
+  assert.equal(migratedV2.version, core.planVersion());
+  assert.deepEqual(migratedV2.workouts[0].exercises[0].sets, [[70, 8], [70, 8], [70, 8]]);
+  assert.deepEqual(migratedV2.schedule.mon, ['wk_v2']);
+  assert.throws(() => core.cleanPlan({ version: 0, workouts: [] }));
   assert.throws(() => core.cleanPlan({ version: 99, workouts: [] }), /newer version/);
   assert.deepEqual(core.cleanQuarter(quarter), quarter);
   assert.equal(core.plannedSetsSummary([[20, 12], [22.5, 10], [25, 8]]), '3×8–12');

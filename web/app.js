@@ -83,6 +83,7 @@ const HISTORY_PAGE_SIZE = 5;
 
 let syncState = 'idle'; // 'idle' | 'syncing' | 'error'
 let syncError = '';
+let syncCanOverwrite = false;
 let syncTimer = null;
 let elapsedTimer = null;
 let timerVisible = false;
@@ -1327,7 +1328,7 @@ function updateDriveButton() {
   const expired = connected && !drive.hasToken();
   const on = connected && !expired && syncState !== 'error';
   btn.className = `btn sync${syncState === 'syncing' ? ' busy' : syncState === 'error' || expired ? ' error' : on ? ' connected' : ''}`;
-  $('drive-label').textContent = syncState === 'syncing' ? 'Syncing…' : on ? 'Synced' : expired ? 'Sign in' : 'Sync';
+  $('drive-label').textContent = syncState === 'syncing' ? 'Syncing…' : syncState === 'error' ? 'Sync error' : on ? 'Synced' : expired ? 'Sign in' : 'Sync';
   const last = store.getLastSync();
   btn.title = on && last ? `Google Drive synced ${new Date(last).toLocaleString()}` : 'Google Drive sync';
 }
@@ -1383,7 +1384,13 @@ function openDriveDialog() {
 
   const qKeys = store.listQuarterKeys();
   $('drive-detail').textContent = `1 plan + ${plural(qKeys.length, 'quarter')}`;
-  $('drive-state').textContent = stateMsg;
+  const stateEl = $('drive-state');
+  stateEl.textContent = stateMsg;
+  stateEl.classList.toggle('error', syncState === 'error' && Boolean(stateMsg));
+
+  const overwriteBtn = $('drive-overwrite');
+  overwriteBtn.hidden = !(connected && syncCanOverwrite && !expired);
+  overwriteBtn.disabled = busy;
 
   connectBtn.textContent = !connected ? 'Connect' : expired ? 'Sign in' : 'Sync now';
   connectBtn.disabled = !clientId || busy;
@@ -1401,10 +1408,11 @@ function scheduleSync() {
   }, 1800);
 }
 
-async function runSync(interactive = false) {
+async function runSync(interactive = false, { overwriteUnreadable = false } = {}) {
   if (!clientId || syncState === 'syncing') return;
   syncState = 'syncing';
   syncError = '';
+  syncCanOverwrite = false;
   updateDriveButton();
   if ($('drive-dialog').open) openDriveDialog();
   try {
@@ -1418,6 +1426,7 @@ async function runSync(interactive = false) {
       removeLocalQuarter: store.removeQuarter,
       firstSync: !store.isSynced(),
       currentQuarter: currentQ,
+      overwriteUnreadable,
     });
     plan = store.savePlan(result.plan);
     store.setConnected(true);
@@ -1428,6 +1437,7 @@ async function runSync(interactive = false) {
   } catch (err) {
     syncState = 'error';
     syncError = err.message || 'Drive sync failed.';
+    syncCanOverwrite = Boolean(err?.incompatibleRemote);
     if (interactive) showBanner(syncError, 'error');
   }
   updateDriveButton();
@@ -2673,6 +2683,14 @@ function bindEvents() {
 
   // Google Drive dialog buttons
   $('drive-connect').addEventListener('click', () => runSync(true));
+  $('drive-overwrite').addEventListener('click', async () => {
+    const ok = await confirmAction({
+      title: 'Replace unreadable cloud file?',
+      message: "Overwrites any unreadable Overfit file in Google Drive with this device's data. Valid workout history stays intact.",
+      okLabel: 'Replace cloud file',
+    });
+    if (ok) runSync(true, { overwriteUnreadable: true });
+  });
   $('drive-disconnect').addEventListener('click', async () => {
     await drive.disconnect();
     store.setConnected(false);
@@ -2680,6 +2698,7 @@ function bindEvents() {
     store.setDirty(false);
     syncState = 'idle';
     syncError = '';
+    syncCanOverwrite = false;
     updateDriveButton();
     $('drive-dialog').close();
     showBanner('Disconnected from Google Drive.');

@@ -4,9 +4,12 @@ import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
 import com.pexers.overfit.App
+import com.pexers.overfit.core.HISTORY_VERSION
 import com.pexers.overfit.core.OverfitDataException
 import com.pexers.overfit.core.PLAN_FILE
+import com.pexers.overfit.core.PLAN_VERSION
 import com.pexers.overfit.core.QuarterHistory
+import com.pexers.overfit.core.jsonSchemaVersion
 import com.pexers.overfit.core.mergePlan
 import com.pexers.overfit.core.mergeQuarterHistory
 import com.pexers.overfit.core.parsePlan
@@ -40,7 +43,8 @@ class Sync(private val app: App) {
     private val _syncing = MutableStateFlow(false)
     val syncing: StateFlow<Boolean> = _syncing.asStateFlow()
 
-    fun launch(initialToken: String? = null): Job = app.scope.launch { run(initialToken) }
+    fun launch(initialToken: String? = null, overwriteUnreadable: Boolean = false): Job =
+        app.scope.launch { run(initialToken, overwriteUnreadable) }
 
     fun schedulePush() {
         if (!store.driveConnected) return
@@ -62,16 +66,22 @@ class Sync(private val app: App) {
         app.scope.launch { run(null) }
     }
 
-    suspend fun run(initialToken: String? = null) {
+    suspend fun run(initialToken: String? = null, overwriteUnreadable: Boolean = false) {
         if (!store.driveConnected) return
         mutex.withLock {
             _syncing.value = true
             var token: String? = null
             try {
+                store.syncCanOverwrite = false
                 store.syncError = try {
                     token = initialToken ?: Drive.token(app, store.driveAccount) ?: throw DriveAuthException()
                     val drive = Drive(token)
-                    syncWithDrive(drive, store, quarterOfDate(LocalDate.now().toString()))
+                    syncWithDrive(
+                        drive = drive,
+                        store = store,
+                        currentQuarter = quarterOfDate(LocalDate.now().toString()),
+                        overwriteUnreadable = overwriteUnreadable,
+                    )
                     store.synced = true
                     store.driveNeedsAuth = false
                     store.lastSync = System.currentTimeMillis()
@@ -92,6 +102,7 @@ class Sync(private val app: App) {
                     Drive.authError(e)
                 } catch (e: OverfitDataException) {
                     store.driveNeedsAuth = false
+                    store.syncCanOverwrite = e.incompatibleRemote
                     e.message
                 } catch (_: IOException) {
                     store.driveNeedsAuth = false
@@ -107,10 +118,32 @@ class Sync(private val app: App) {
     companion object {
         const val EDIT_DEBOUNCE_MS = 4_000L
 
-        internal suspend fun syncWithDrive(drive: Drive, store: Store, currentQuarter: String) {
+        internal suspend fun syncWithDrive(
+            drive: Drive,
+            store: Store,
+            currentQuarter: String,
+            overwriteUnreadable: Boolean = false,
+        ) {
             val files = drive.listFiles()
             val planFileId = files[PLAN_FILE]
-            val remotePlan = planFileId?.let { id -> drive.downloadText(id)?.let(::parsePlan) }
+            val remotePlanText = planFileId?.let { id -> drive.downloadText(id) }
+            var planUpgraded = false
+            var planReplaced = false
+            val remotePlan = remotePlanText?.let { text ->
+                try {
+                    val v = jsonSchemaVersion(text)
+                    val parsed = parsePlan(text)
+                    if (v != null && v < PLAN_VERSION) planUpgraded = true
+                    parsed
+                } catch (e: OverfitDataException) {
+                    if (overwriteUnreadable && e.incompatibleRemote) {
+                        planReplaced = true
+                        null
+                    } else {
+                        throw e
+                    }
+                }
+            }
 
             val remoteQuarters = LinkedHashMap<String, String>()
             for ((name, id) in files) {
@@ -124,8 +157,8 @@ class Sync(private val app: App) {
                 firstSync = !store.synced,
                 currentQuarter = currentQuarter,
             )
-            var finalPlan = mergedPlanResult.plan
-            var pushPlan = mergedPlanResult.push || planFileId == null
+            var finalPlan = if (planReplaced) mergedPlanResult.plan.touched() else mergedPlanResult.plan
+            var pushPlan = mergedPlanResult.push || planFileId == null || planUpgraded || planReplaced
 
             val syncPlan = planQuarterSync(
                 localManifest = localPlanSnapshot.quarterUpdated,
@@ -143,14 +176,34 @@ class Sync(private val app: App) {
             for (q in syncPlan.syncQuarters) {
                 val localQ = store.loadQuarter(q) ?: QuarterHistory(q)
                 val remoteId = remoteQuarters[q]
-                val remoteQ = remoteId?.let { id -> drive.downloadText(id)?.let(::parseQuarterHistory) }
+                val remoteQText = remoteId?.let { id -> drive.downloadText(id) }
+                var quarterUpgraded = false
+                var quarterReplaced = false
+                val remoteQ = remoteQText?.let { text ->
+                    try {
+                        val v = jsonSchemaVersion(text)
+                        val parsed = parseQuarterHistory(text)
+                        if (v != null && v < HISTORY_VERSION) quarterUpgraded = true
+                        parsed
+                    } catch (e: OverfitDataException) {
+                        if (overwriteUnreadable && e.incompatibleRemote) {
+                            quarterReplaced = true
+                            null
+                        } else {
+                            throw e
+                        }
+                    }
+                }
                 val mergedQ = mergeQuarterHistory(localQ, remoteQ)
                 if (mergedQ.history.updated > 0L) {
                     if (mergedQ.history != localQ) store.saveQuarter(mergedQ.history, markDirty = false)
                     finalPlan = finalPlan.withQuarterUpdated(q, mergedQ.history.updated, currentQuarter)
-                }
-                if (mergedQ.push) {
-                    drive.writeText(quarterFileName(q), remoteId, mergedQ.history.encode())
+                    if (mergedQ.push || quarterUpgraded || quarterReplaced) {
+                        drive.writeText(quarterFileName(q), remoteId, mergedQ.history.encode())
+                        pushPlan = true
+                    }
+                } else if (quarterReplaced && remoteId != null) {
+                    drive.deleteFile(remoteId)
                     pushPlan = true
                 }
             }

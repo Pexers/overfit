@@ -166,6 +166,10 @@ class Store(context: Context) {
         get() = prefs.getString("syncError", null)
         set(value) = prefs.edit { putString("syncError", value) }
 
+    var syncCanOverwrite: Boolean
+        get() = prefs.getBoolean("syncCanOverwrite", false)
+        set(value) = prefs.edit { putBoolean("syncCanOverwrite", value) }
+
     var driveNeedsAuth: Boolean
         get() = prefs.getBoolean("driveNeedsAuth", false)
         set(value) = prefs.edit { putBoolean("driveNeedsAuth", value) }

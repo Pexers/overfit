@@ -4,6 +4,7 @@ import com.pexers.overfit.core.ActiveWorkout
 import com.pexers.overfit.core.CATEGORIES
 import com.pexers.overfit.core.DAYS
 import com.pexers.overfit.core.EXERCISES
+import com.pexers.overfit.core.HISTORY_VERSION
 import com.pexers.overfit.core.MAX_EXERCISES_PER_WORKOUT
 import com.pexers.overfit.core.MAX_HISTORY_QUARTERS
 import com.pexers.overfit.core.MAX_HISTORY_YEARS
@@ -11,6 +12,7 @@ import com.pexers.overfit.core.MAX_REPS
 import com.pexers.overfit.core.MAX_SETS_PER_EXERCISE
 import com.pexers.overfit.core.IMAGES_PER_EXERCISE
 import com.pexers.overfit.core.PLAN_SORT_OPTIONS
+import com.pexers.overfit.core.PLAN_VERSION
 import com.pexers.overfit.core.Plan
 import com.pexers.overfit.core.PlannedSet
 import com.pexers.overfit.core.QuarterHistory
@@ -142,6 +144,12 @@ fun emptyPlan(): dynamic = toJs(Plan().toMap())
 
 @JsExport
 fun cleanPlan(raw: dynamic): dynamic = toJs(normalizePlan(fromJs(raw)).toMap())
+
+@JsExport
+fun planVersion(): Int = PLAN_VERSION
+
+@JsExport
+fun historyVersion(): Int = HISTORY_VERSION
 
 @JsExport
 fun touchPlan(raw: dynamic): dynamic = toJs(normalizePlan(fromJs(raw)).touched().toMap())

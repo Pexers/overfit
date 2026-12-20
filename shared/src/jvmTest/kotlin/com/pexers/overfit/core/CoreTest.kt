@@ -181,11 +181,31 @@ class CoreTest {
         val uniform = basePlan.workout("wk_push_forearms")!!.exercises[2]
         assertEquals("3×10", formatPlannedSetsSummary(uniform.sets))
 
-        // Older versions and future versions are rejected cleanly.
-        assertFailsWith<OverfitDataException> { parsePlan("""{"version":2,"workouts":[]}""") }
-        val err = assertFailsWith<OverfitDataException> { parsePlan("""{"version":99,"workouts":[]}""") }
-        assertTrue(err.message!!.contains("newer version"))
-        assertFailsWith<OverfitDataException> { parsePlan("not json") }
+        // Seamless v2 -> v3 and v1 -> v3 migrations preserve workouts, schedule, and expand uniform sets.
+        val migratedV2 = parsePlan(
+            """{"version":2,"settings":{"unit":"lbs"},"workouts":[{"id":"wk_old","name":"Upper","exercises":[{"id":"e1","exerciseId":"bench-press","sets":4,"reps":8,"weightKg":80},{"id":"e2","exerciseId":"close-grip-push-up","sets":3,"reps":15,"weightKg":12}]}],"schedule":{"mon":["wk_old"]}}""",
+        )
+        assertEquals(PLAN_VERSION, jsonSchemaVersion(migratedV2.encode()))
+        assertEquals("lbs", migratedV2.settings.unit)
+        assertEquals(listOf("wk_old"), migratedV2.workoutIdsForDay("mon"))
+        assertEquals(defaultPlannedSets(4, 8, 80.0), migratedV2.workouts[0].exercises[0].sets)
+        assertEquals(defaultPlannedSets(3, 15, 0.0), migratedV2.workouts[0].exercises[1].sets)
+
+        val migratedV1 = parsePlan(
+            """{"version":1,"week":[{"day":"wed","name":"Legs","exercises":[{"id":"e1","exerciseId":"barbell-squat","sets":3,"reps":12,"weightKg":60}]}]}""",
+        )
+        assertEquals(PLAN_VERSION, jsonSchemaVersion(migratedV1.encode()))
+        assertEquals(listOf("w_wed"), migratedV1.workoutIdsForDay("wed"))
+        assertEquals(defaultPlannedSets(3, 12, 60.0), migratedV1.workouts[0].exercises[0].sets)
+
+        // Invalid/corrupt files are flagged incompatibleRemote; future versions are never marked overwritable.
+        val invalidVersion = assertFailsWith<OverfitDataException> { parsePlan("""{"version":0,"workouts":[]}""") }
+        assertTrue(invalidVersion.incompatibleRemote)
+        val futureErr = assertFailsWith<OverfitDataException> { parsePlan("""{"version":99,"workouts":[]}""") }
+        assertTrue(futureErr.message!!.contains("newer version"))
+        assertFalse(futureErr.incompatibleRemote)
+        val corruptErr = assertFailsWith<OverfitDataException> { parsePlan("not json") }
+        assertTrue(corruptErr.incompatibleRemote)
 
         // Body-weight (unweighted) exercises always normalize every set to 0 kg even if an imported plan carried weights.
         val bwPlan = parsePlan(

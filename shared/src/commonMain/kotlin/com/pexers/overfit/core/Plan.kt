@@ -219,7 +219,10 @@ data class Plan(
 
 data class PlanMerge(val plan: Plan, val push: Boolean)
 
-class OverfitDataException(message: String) : Exception(message)
+class OverfitDataException(
+    message: String,
+    val incompatibleRemote: Boolean = false,
+) : Exception(message)
 
 fun dayLabel(id: String): String = DAYS.firstOrNull { it.id == id }?.label ?: id
 
@@ -233,18 +236,27 @@ fun parsePlan(text: String): Plan {
     val raw = try {
         parseJson(text)
     } catch (_: Throwable) {
-        throw OverfitDataException(NOT_A_PLAN)
+        throw OverfitDataException(NOT_A_PLAN, incompatibleRemote = true)
     }
     return normalizePlan(raw)
 }
 
+fun jsonSchemaVersion(text: String): Int? = try {
+    val o = parseJson(text) as? Map<*, *>
+    (o?.get("version") as? Number)?.toDouble()?.toInt()
+} catch (_: Throwable) {
+    null
+}
+
 fun normalizePlan(raw: Any?): Plan {
-    val o = raw as? Map<*, *> ?: throw OverfitDataException(NOT_A_PLAN)
-    val version = o.number("version") ?: throw OverfitDataException(NOT_A_PLAN)
+    val o = raw as? Map<*, *> ?: throw OverfitDataException(NOT_A_PLAN, incompatibleRemote = true)
+    val version = o.number("version") ?: throw OverfitDataException(NOT_A_PLAN, incompatibleRemote = true)
     if (version > PLAN_VERSION) {
         throw OverfitDataException("Saved by a newer version of Overfit. Update the app to sync.")
     }
-    if (version < PLAN_VERSION.toDouble() || version % 1.0 != 0.0) throw OverfitDataException(NOT_A_PLAN)
+    if (version < 1.0 || version % 1.0 != 0.0) {
+        throw OverfitDataException(NOT_A_PLAN, incompatibleRemote = true)
+    }
 
     val s = o["settings"] as? Map<*, *>
     val settings = Settings(unit = normalizeUnit(s?.string("unit")))
@@ -252,30 +264,51 @@ fun normalizePlan(raw: Any?): Plan {
     val workouts = ArrayList<WorkoutTemplate>()
     val scheduleMap = LinkedHashMap<String, List<String>>()
 
-    val seenW = HashSet<String>()
-    for (entry in (o["workouts"] as? List<*>).orEmpty()) {
-        val m = entry as? Map<*, *> ?: continue
-        val id = m.string("id")?.lowercase()?.takeIf(ITEM_ID_RE::matches) ?: newId()
-        if (!seenW.add(id)) continue
-        val name = m.string("name")?.trim()?.take(60).orEmpty().ifBlank { "Workout" }
-        val seenEx = HashSet<String>()
-        val exercises = (m["exercises"] as? List<*>).orEmpty()
-            .mapNotNull(::normalizePlannedExercise)
-            .filter { seenEx.add(it.id) }
-            .take(MAX_EXERCISES_PER_WORKOUT)
-        val createdAt = parseTime(m.string("createdAt"))
-        workouts += WorkoutTemplate(id = id, name = name, exercises = exercises, createdAt = createdAt)
-        if (workouts.size >= MAX_WORKOUTS) break
-    }
-    val validIds = workouts.mapTo(HashSet()) { it.id }
-    val rawSched = o["schedule"] as? Map<*, *>
-    for (d in DAYS) {
-        val ids = (rawSched?.get(d.id) as? List<*>).orEmpty()
-            .mapNotNull { (it as? String)?.lowercase() }
-            .filter { it in validIds }
-            .distinct()
-            .take(MAX_WORKOUTS_PER_DAY)
-        scheduleMap[d.id] = ids
+    if (version.toInt() == 1 && o["workouts"] == null) {
+        // Seamless v1 -> v3 migration: turn each non-empty v1 DayPlan into a saved WorkoutTemplate.
+        val byDay = HashMap<String, List<String>>()
+        for (entry in (o["week"] as? List<*>).orEmpty()) {
+            val d = entry as? Map<*, *> ?: continue
+            val dayId = d.string("day")?.lowercase()?.takeIf { it in DAY_IDS } ?: continue
+            val name = d.string("name")?.trim()?.take(60).orEmpty().ifBlank { "${dayLabel(dayId)} Workout" }
+            val seenIds = HashSet<String>()
+            val exercises = (d["exercises"] as? List<*>).orEmpty()
+                .mapNotNull(::normalizePlannedExercise)
+                .filter { seenIds.add(it.id) }
+                .take(MAX_EXERCISES_PER_WORKOUT)
+            if (exercises.isNotEmpty() || d.string("name")?.trim()?.isNotEmpty() == true) {
+                val wid = "w_$dayId"
+                workouts += WorkoutTemplate(id = wid, name = name, exercises = exercises)
+                byDay[dayId] = listOf(wid)
+            }
+        }
+        for (d in DAYS) scheduleMap[d.id] = byDay[d.id].orEmpty()
+    } else {
+        val seenW = HashSet<String>()
+        for (entry in (o["workouts"] as? List<*>).orEmpty()) {
+            val m = entry as? Map<*, *> ?: continue
+            val id = m.string("id")?.lowercase()?.takeIf(ITEM_ID_RE::matches) ?: newId()
+            if (!seenW.add(id)) continue
+            val name = m.string("name")?.trim()?.take(60).orEmpty().ifBlank { "Workout" }
+            val seenEx = HashSet<String>()
+            val exercises = (m["exercises"] as? List<*>).orEmpty()
+                .mapNotNull(::normalizePlannedExercise)
+                .filter { seenEx.add(it.id) }
+                .take(MAX_EXERCISES_PER_WORKOUT)
+            val createdAt = parseTime(m.string("createdAt"))
+            workouts += WorkoutTemplate(id = id, name = name, exercises = exercises, createdAt = createdAt)
+            if (workouts.size >= MAX_WORKOUTS) break
+        }
+        val validIds = workouts.mapTo(HashSet()) { it.id }
+        val rawSched = o["schedule"] as? Map<*, *>
+        for (d in DAYS) {
+            val ids = (rawSched?.get(d.id) as? List<*>).orEmpty()
+                .mapNotNull { (it as? String)?.lowercase() }
+                .filter { it in validIds }
+                .distinct()
+                .take(MAX_WORKOUTS_PER_DAY)
+            scheduleMap[d.id] = ids
+        }
     }
 
     val qMap = LinkedHashMap<String, Long>()
@@ -307,19 +340,29 @@ fun normalizePlannedExercise(raw: Any?): PlannedExercise? {
     val rawId = o.string("exerciseId")?.trim().orEmpty()
     val meta = resolveExercise(rawId, o.string("variant")) ?: return null
     val id = o.string("id")?.lowercase()?.takeIf(ITEM_ID_RE::matches) ?: newId()
-    val sets = (o["sets"] as? List<*>).orEmpty()
-        .mapNotNull { item ->
-            val arr = item as? List<*> ?: return@mapNotNull null
-            if (arr.size < 2) return@mapNotNull null
-            val rawW = (arr[0] as? Number)?.toDouble() ?: return@mapNotNull null
-            val rawR = (arr[1] as? Number)?.toDouble()?.toInt() ?: return@mapNotNull null
-            PlannedSet(
-                weightKg = if (meta.weighted) roundKg(rawW) else 0.0,
-                reps = rawR.coerceIn(1, MAX_REPS),
-            )
-        }
-        .take(MAX_SETS_PER_EXERCISE)
-        .ifEmpty { defaultPlannedSets() }
+    val rawSets = o["sets"]
+    val sets = when (rawSets) {
+        is List<*> -> rawSets
+            .mapNotNull { item ->
+                val arr = item as? List<*> ?: return@mapNotNull null
+                if (arr.size < 2) return@mapNotNull null
+                val rawW = (arr[0] as? Number)?.toDouble() ?: return@mapNotNull null
+                val rawR = (arr[1] as? Number)?.toDouble()?.toInt() ?: return@mapNotNull null
+                PlannedSet(
+                    weightKg = if (meta.weighted) roundKg(rawW) else 0.0,
+                    reps = rawR.coerceIn(1, MAX_REPS),
+                )
+            }
+            .take(MAX_SETS_PER_EXERCISE)
+            .ifEmpty { defaultPlannedSets() }
+        // Seamless v1/v2 -> v3 migration: expand uniform (sets, reps, weightKg) into per-set tuples.
+        is Number -> defaultPlannedSets(
+            count = rawSets.toDouble().toInt(),
+            reps = o.int("reps") ?: 10,
+            weightKg = if (meta.weighted) (o.number("weightKg") ?: 0.0) else 0.0,
+        )
+        else -> defaultPlannedSets()
+    }
     return PlannedExercise(
         id = id,
         exerciseId = meta.id,

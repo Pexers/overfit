@@ -5,11 +5,14 @@ import {
   cleanQuarter,
   computeQuarterSyncPlan,
   emptyQuarter,
+  historyVersion,
   mergePlans,
   mergeQuarter,
+  planVersion,
   quarterFile,
   quarterFromFile,
   setPlanQuarterUpdated,
+  touchPlan,
 } from '../core/overfit.mjs';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
@@ -110,9 +113,20 @@ async function listAppFiles() {
   return byName;
 }
 
-async function readJsonFile(fileId) {
+async function readJsonFile(fileId, label) {
   const res = await api(`${API}/${fileId}?alt=media`);
-  return res.json();
+  try {
+    return await res.json();
+  } catch {
+    throw Object.assign(new Error(`Not a valid Overfit ${label} file.`), { incompatibleRemote: true });
+  }
+}
+
+function isIncompatibleDataError(err) {
+  if (!err) return false;
+  if (err.incompatibleRemote) return true;
+  const msg = String(err.message || '');
+  return msg === 'Not a valid Overfit workout file.' || msg === 'Not a valid Overfit history file.';
 }
 
 async function writeJsonFile(fileName, existingId, data) {
@@ -138,7 +152,8 @@ async function deleteFile(fileId) {
 
 /**
  * Full two-way sync of overfit.json and only changed quarterly history shards.
- * Automatically prunes quarters older than the 10-year (40-quarter) retention limit.
+ * Automatically upgrades v1/v2 remote plans to v3, prunes expired quarters,
+ * and can replace genuinely unreadable remote files when overwriteUnreadable is true.
  */
 export async function syncAll({
   localPlan,
@@ -148,10 +163,33 @@ export async function syncAll({
   removeLocalQuarter,
   firstSync,
   currentQuarter,
+  overwriteUnreadable = false,
 }) {
   const files = await listAppFiles();
   const planFileId = files.get(PLAN_FILE) || null;
-  const remotePlan = planFileId ? cleanPlan(await readJsonFile(planFileId)) : null;
+  let remotePlan = null;
+  let planUpgraded = false;
+  let planReplaced = false;
+  if (planFileId) {
+    try {
+      const rawPlan = await readJsonFile(planFileId, 'workout');
+      const rawV = Number(rawPlan?.version);
+      remotePlan = cleanPlan(rawPlan);
+      if (Number.isFinite(rawV) && rawV < planVersion()) planUpgraded = true;
+    } catch (err) {
+      if (isIncompatibleDataError(err)) {
+        if (overwriteUnreadable) {
+          planReplaced = true;
+          remotePlan = null;
+        } else {
+          err.incompatibleRemote = true;
+          throw err;
+        }
+      } else {
+        throw err;
+      }
+    }
+  }
 
   const remoteQuarterFiles = new Map();
   for (const [name, id] of files.entries()) {
@@ -160,6 +198,8 @@ export async function syncAll({
   }
 
   let { plan, push: pushPlan } = mergePlans(localPlan, remotePlan, firstSync, currentQuarter);
+  if (planReplaced) plan = touchPlan(plan);
+  if (planUpgraded || planReplaced) pushPlan = true;
 
   const { syncQuarters, pruneQuarters } = computeQuarterSyncPlan(
     localPlan,
@@ -178,15 +218,40 @@ export async function syncAll({
   for (const q of syncQuarters) {
     const localQ = loadLocalQuarter(q) || emptyQuarter(q);
     const remoteId = remoteQuarterFiles.get(q) || null;
-    const remoteQ = remoteId ? cleanQuarter(await readJsonFile(remoteId)) : null;
+    let remoteQ = null;
+    let quarterUpgraded = false;
+    let quarterReplaced = false;
+    if (remoteId) {
+      try {
+        const rawQ = await readJsonFile(remoteId, 'history');
+        const rawV = Number(rawQ?.version);
+        remoteQ = cleanQuarter(rawQ);
+        if (Number.isFinite(rawV) && rawV < historyVersion()) quarterUpgraded = true;
+      } catch (err) {
+        if (isIncompatibleDataError(err)) {
+          if (overwriteUnreadable) {
+            quarterReplaced = true;
+            remoteQ = null;
+          } else {
+            err.incompatibleRemote = true;
+            throw err;
+          }
+        } else {
+          throw err;
+        }
+      }
+    }
     const { history, push } = mergeQuarter(localQ, remoteQ);
 
     if (history.updated) {
       saveLocalQuarter(history);
       plan = setPlanQuarterUpdated(plan, q, history.updated, currentQuarter);
-    }
-    if (push) {
-      await writeJsonFile(quarterFile(q), remoteId, history);
+      if (push || quarterUpgraded || quarterReplaced) {
+        await writeJsonFile(quarterFile(q), remoteId, history);
+        pushPlan = true;
+      }
+    } else if (quarterReplaced && remoteId) {
+      await deleteFile(remoteId);
       pushPlan = true;
     }
   }
