@@ -7,10 +7,12 @@ import com.pexers.overfit.core.LoggedExercise
 import com.pexers.overfit.core.LoggedSet
 import com.pexers.overfit.core.PLAN_FILE
 import com.pexers.overfit.core.PlannedExercise
+import com.pexers.overfit.core.PlannedSet
 import com.pexers.overfit.core.QuarterHistory
 import com.pexers.overfit.core.UNIT_LBS
 import com.pexers.overfit.core.WorkoutLog
 import com.pexers.overfit.core.WorkoutTemplate
+import com.pexers.overfit.core.defaultPlannedSets
 import com.pexers.overfit.core.quarterFileName
 import com.pexers.overfit.core.startWorkout
 import com.sun.net.httpserver.HttpServer
@@ -31,11 +33,21 @@ import java.net.InetSocketAddress
 class DriveAndStoreTest {
 
     @Test
-    fun storePersistsV2PlanQuartersAndActiveWorkoutAcrossRestarts() {
+    fun storePersistsV3PerSetPlanQuartersAndActiveWorkoutAcrossRestarts() {
         val ctx = RuntimeEnvironment.getApplication()
         val store = Store(ctx)
 
-        val push = WorkoutTemplate("wk_push", "Upper Push", listOf(PlannedExercise("e1", "bench-press", 4, 8, 80.0)))
+        val push = WorkoutTemplate(
+            "wk_push",
+            "Upper Push",
+            listOf(
+                PlannedExercise(
+                    "e1",
+                    "bench-press",
+                    listOf(PlannedSet(70.0, 10), PlannedSet(75.0, 8), PlannedSet(80.0, 8), PlannedSet(85.0, 6)),
+                ),
+            ),
+        )
         store.editPlan {
             it.withWorkout(push)
                 .withDaySchedule("mon", listOf("wk_push"))
@@ -65,12 +77,17 @@ class DriveAndStoreTest {
         assertEquals(THEME_DARK, reloaded.theme.value)
         assertEquals(listOf("mon", "fri"), reloaded.plan.value.daysForWorkout("wk_push"))
         assertEquals(
+            listOf(PlannedSet(70.0, 10), PlannedSet(75.0, 8), PlannedSet(80.0, 8), PlannedSet(85.0, 6)),
+            reloaded.plan.value.workout("wk_push")!!.exercises.single().sets,
+        )
+        assertEquals(
             85.0,
             reloaded.loadQuarter("2026-Q4")!!.entries["2026-12-18#wk_push"]!!.exercises.single().sets.single().weightKg,
             0.001,
         )
         assertNotNull(reloaded.active.value)
         assertEquals("wk_push", reloaded.active.value!!.workoutId)
+        assertEquals(listOf(70.0, 75.0, 80.0, 85.0), reloaded.active.value!!.exercises.single().sets.map { it.weightKg })
 
         reloaded.setTheme("unknown")
         assertNull(reloaded.theme.value)
@@ -169,7 +186,7 @@ class DriveAndStoreTest {
 
             driveFiles["expired-1"] = quarterFileName("2016-Q1") to QuarterHistory("2016-Q1").encode()
 
-            val push = WorkoutTemplate("wk_push", "Push", listOf(PlannedExercise("p1", "bench-press", 3, 8, 80.0)))
+            val push = WorkoutTemplate("wk_push", "Push", listOf(PlannedExercise("p1", "bench-press", defaultPlannedSets(3, 8, 80.0))))
             val q4 = QuarterHistory("2026-Q4").recordWorkout(
                 WorkoutLog("2026-12-18", "fri", "wk_push", "Push", 1_797_600_000_000L, 1800, listOf(LoggedExercise("bench-press", listOf(LoggedSet(80.0, 8))))),
                 now = 1_797_600_000_000L,

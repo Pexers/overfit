@@ -1,7 +1,7 @@
 {
   "name": "Overfit",
   "short_name": "Overfit",
-  "description": "Weekly gym workouts, personal records, and 10-year history synced with your Google Drive.",
+  "description": "Plan. Lift. Overachieve. Weekly gym workouts, personal records, and workout history synced with your Google Drive.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

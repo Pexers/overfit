@@ -66,12 +66,14 @@ import com.pexers.overfit.app
 import com.pexers.overfit.core.ActiveWorkout
 import com.pexers.overfit.core.DAYS
 import com.pexers.overfit.core.Exercise
+import com.pexers.overfit.core.MAX_EXERCISES_PER_WORKOUT
 import com.pexers.overfit.core.OverfitDataException
 import com.pexers.overfit.core.PlannedExercise
 import com.pexers.overfit.core.QuarterHistory
 import com.pexers.overfit.core.WorkoutLog
 import com.pexers.overfit.core.WorkoutPr
 import com.pexers.overfit.core.WorkoutTemplate
+import com.pexers.overfit.core.defaultPlannedSets
 import com.pexers.overfit.core.evaluateWorkoutPrDetails
 import com.pexers.overfit.core.exportBackup
 import com.pexers.overfit.core.finishWorkout
@@ -229,6 +231,7 @@ private fun OverfitApp() {
             originalWorkout = null,
             originalDays = emptySet(),
             initialName = initialName,
+            editingExerciseIndex = null,
         )
     }
 
@@ -240,6 +243,7 @@ private fun OverfitApp() {
             originalWorkout = wk,
             originalDays = days,
             initialName = wk.name,
+            editingExerciseIndex = null,
         )
     }
 
@@ -423,10 +427,11 @@ private fun OverfitApp() {
     }
 
     val locked = activeWorkout != null
-    val fullScreenOverlay = locked || pickerWorkoutId != null || settingsOpen
+    val editingWorkout = !locked && editDraft != null
+    val fullScreenOverlay = locked || editingWorkout || pickerWorkoutId != null || settingsOpen
     val syncErr = remember(storeVersion, syncing) { store.syncError }
 
-    // Keep the screen awake while actively training so users don't have to keep unlocking between sets.
+    // Keep the screen awake strictly while actively training (not during editing) to save battery.
     DisposableEffect(locked) {
         if (locked) {
             activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -438,11 +443,15 @@ private fun OverfitApp() {
         }
     }
 
-    BackHandler(enabled = locked || pickerWorkoutId != null || settingsOpen) {
+    BackHandler(enabled = locked || editingWorkout || pickerWorkoutId != null || settingsOpen) {
         when {
             pickerWorkoutId != null -> pickerWorkoutId = null
             settingsOpen -> settingsOpen = false
             locked -> confirmDiscard = true
+            editingWorkout && editDraft?.editingExerciseIndex != null -> {
+                editDraft = editDraft?.copy(editingExerciseIndex = null)
+            }
+            editingWorkout -> requestEndEdit {}
         }
     }
 
@@ -551,13 +560,19 @@ private fun OverfitApp() {
                             val added = PlannedExercise(
                                 id = newId(),
                                 exerciseId = ex.id,
-                                sets = 3,
-                                reps = 10,
-                                weightKg = latestKg,
+                                sets = defaultPlannedSets(count = 3, reps = 10, weightKg = latestKg),
                             )
                             val draft = editDraft
                             if (draft != null && draft.workout.id == wkId) {
-                                editDraft = draft.copy(workout = draft.workout.copy(exercises = draft.workout.exercises + added))
+                                if (draft.workout.exercises.size >= MAX_EXERCISES_PER_WORKOUT) {
+                                    scope.launch { snackbar.showSnackbar("Max $MAX_EXERCISES_PER_WORKOUT exercises per workout.") }
+                                } else {
+                                    val nextExercises = draft.workout.exercises + added
+                                    editDraft = draft.copy(
+                                        workout = draft.workout.copy(exercises = nextExercises),
+                                        editingExerciseIndex = nextExercises.lastIndex,
+                                    )
+                                }
                             } else {
                                 store.editPlan { p ->
                                     val wk = p.workout(wkId) ?: return@editPlan p
@@ -568,6 +583,22 @@ private fun OverfitApp() {
                             pickerWorkoutId = null
                         },
                         onBack = { pickerWorkoutId = null },
+                    )
+                }
+
+                editingWorkout -> {
+                    val draft = editDraft!!
+                    WorkoutEditorScreen(
+                        draft = draft,
+                        unit = plan.settings.unit,
+                        onUpdateDraft = { updated -> editDraft = updated },
+                        onSave = { saveCurrentEditDraft() },
+                        onDiscard = { requestEndEdit {} },
+                        onDeleteWorkout = { pendingDeleteWorkout = draft.workout },
+                        onOpenExercisePicker = { pickerWorkoutId = draft.workout.id },
+                        onOpenWeightPicker = { title, currentKg, onSelect ->
+                            weightPickerReq = WeightPickerRequest(title, currentKg, onSelect)
+                        },
                     )
                 }
 
@@ -609,18 +640,9 @@ private fun OverfitApp() {
 
                 tab == "plan" && !locked -> PlanTab(
                     plan = plan,
-                    editDraft = editDraft,
-                    onStartCreateWorkout = { requestEndEdit { startCreateWorkoutDraft() } },
-                    onStartEditWorkout = { wk -> requestEndEdit { startEditWorkoutDraft(wk) } },
-                    onUpdateDraft = { updated -> editDraft = updated },
-                    onSaveDraft = { saveCurrentEditDraft() },
-                    onDiscardDraft = { requestEndEdit {} },
-                    onDeleteWorkout = { wk -> pendingDeleteWorkout = wk },
-                    onOpenExercisePicker = { wkId -> pickerWorkoutId = wkId },
+                    onStartCreateWorkout = { startCreateWorkoutDraft() },
+                    onStartEditWorkout = { wk -> startEditWorkoutDraft(wk) },
                     onInspectExercise = { ex -> inspecting = ex },
-                    onOpenWeightPicker = { title, currentKg, onSelect ->
-                        weightPickerReq = WeightPickerRequest(title, currentKg, onSelect)
-                    },
                 )
 
                 tab == "stats" && !locked -> StatsTab(

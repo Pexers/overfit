@@ -1,15 +1,8 @@
 package com.pexers.overfit.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,11 +11,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -34,7 +25,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -49,24 +39,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.pexers.overfit.R
 import com.pexers.overfit.core.ActiveSet
 import com.pexers.overfit.core.ActiveWorkout
 import com.pexers.overfit.core.DAYS
 import com.pexers.overfit.core.Exercise
+import com.pexers.overfit.core.MAX_SETS_PER_EXERCISE
 import com.pexers.overfit.core.Plan
 import com.pexers.overfit.core.WorkoutLog
 import com.pexers.overfit.core.WorkoutPr
@@ -385,13 +371,10 @@ private fun ActiveWorkoutView(
     onDiscard: () -> Unit,
     onOpenWeightPicker: (title: String, currentKg: Double, onSelect: (Double) -> Unit) -> Unit,
 ) {
-    val dark = LocalOverfitDarkTheme.current
-    val gold = if (dark) OverfitGoldDark else OverfitGoldLight
     val haptics = LocalHapticFeedback.current
 
     // Timer is hidden by default and only shown when tapped.
     var timerVisible by remember(active.startedAt) { mutableStateOf(false) }
-    var zoomedFrame by remember { mutableStateOf<Pair<String, String>?>(null) }
     var elapsedSec by remember(active.startedAt) {
         mutableLongStateOf(((System.currentTimeMillis() - active.startedAt) / 1000L).coerceAtLeast(0L))
     }
@@ -405,7 +388,6 @@ private fun ActiveWorkoutView(
 
     val totalEx = active.exercises.size
     val idx = active.currentIndex.coerceIn(0, (totalEx - 1).coerceAtLeast(0))
-    val doneCount = active.completedExercises
 
     fun nextUndoneExcluding(current: Int): Int? {
         for (i in (current + 1) until active.exercises.size) if (!active.exercises[i].done) return i
@@ -504,417 +486,63 @@ private fun ActiveWorkoutView(
             }
         }
 
-        // Segmented step progress bar + exercise stepper arrows.
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                for (i in 0 until totalEx) {
-                    val item = active.exercises[i]
-                    val segColor = when {
-                        item.done -> MaterialTheme.colorScheme.primary
-                        i == idx -> gold
-                        else -> MaterialTheme.colorScheme.outlineVariant
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(5.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(segColor)
-                            .clickable { onUpdateActive(active.copy(currentIndex = i)) },
-                    )
-                }
-            }
-
-            if (totalEx > 1) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(
-                        onClick = { onUpdateActive(active.copy(currentIndex = (idx - 1).coerceAtLeast(0))) },
-                        enabled = idx > 0,
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_left), contentDescription = "Previous exercise", modifier = Modifier.size(20.dp))
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            "Exercise ${idx + 1} of $totalEx",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        val currentEx = active.exercises[idx]
-                        if (currentEx.done) {
-                            Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                                Text(
-                                    "Done",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
-                                )
-                            }
-                        } else if (doneCount > 0) {
-                            Text(
-                                "· $doneCount done",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = { onUpdateActive(active.copy(currentIndex = (idx + 1).coerceAtMost(totalEx - 1))) },
-                        enabled = idx < totalEx - 1,
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_right), contentDescription = "Next exercise", modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-        }
-
-        // Borderless full-height focused exercise stage — swipe horizontally to switch exercises.
-        AnimatedContent(
-            targetState = idx,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .pointerInput(active, idx, totalEx) {
-                    if (totalEx <= 1) return@pointerInput
-                    var dragTotal = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { dragTotal = 0f },
-                        onDragCancel = { dragTotal = 0f },
-                        onHorizontalDrag = { _, dragAmount -> dragTotal += dragAmount },
-                        onDragEnd = {
-                            val thresholdPx = 56.dp.toPx()
-                            if (dragTotal <= -thresholdPx && idx < totalEx - 1) {
-                                onUpdateActive(active.copy(currentIndex = idx + 1))
-                            } else if (dragTotal >= thresholdPx && idx > 0) {
-                                onUpdateActive(active.copy(currentIndex = idx - 1))
-                            }
-                            dragTotal = 0f
-                        },
-                    )
-                },
-            transitionSpec = {
-                if (targetState >= initialState) {
-                    (slideInHorizontally { it / 4 } + fadeIn()) togetherWith (slideOutHorizontally { -it / 4 } + fadeOut())
-                } else {
-                    (slideInHorizontally { -it / 4 } + fadeIn()) togetherWith (slideOutHorizontally { it / 4 } + fadeOut())
+        ExerciseStage(
+            exercises = active.exercises.map { StageExerciseItem(exerciseId = it.exerciseId, done = it.done) },
+            currentIndex = idx,
+            unit = unit,
+            isEditMode = false,
+            doneCount = active.completedExercises,
+            setsForIndex = { i ->
+                active.exercises[i].sets.map { s ->
+                    StageSetItem(weightKg = s.weightKg, reps = s.reps, skipped = s.skipped, deletable = s.extra)
                 }
             },
-            label = "ActiveExerciseTransition",
-        ) { targetIdx ->
-            val ex = active.exercises[targetIdx]
-            val meta = exerciseById(ex.exerciseId)
-            val activeSetCount = ex.sets.count { !it.skipped }
-            val isTargetFinal = nextUndoneExcluding(targetIdx) == null
-            val completeLabel = if (isTargetFinal) "Finish workout" else "Complete exercise"
-
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                // Exercise title & taxonomy (category pill + plain unboxed equipment text)
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        meta?.name ?: ex.exerciseId,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
+            onSelectIndex = { next -> onUpdateActive(active.copy(currentIndex = next)) },
+            onAddSet = { targetIdx ->
+                val updated = active.exercises.mapIndexed { i, e ->
+                    if (i != targetIdx || e.sets.size >= MAX_SETS_PER_EXERCISE) e else {
+                        val last = e.sets.lastOrNull() ?: ActiveSet(0.0, 10, skipped = false)
+                        e.copy(sets = e.sets + ActiveSet(last.weightKg, last.reps, skipped = false, extra = true))
+                    }
+                }
+                onUpdateActive(active.copy(exercises = updated))
+            },
+            onChangeWeight = { targetIdx, setIdx, newKg ->
+                val updated = active.exercises.mapIndexed { i, e ->
+                    if (i != targetIdx) e else e.copy(
+                        sets = e.sets.mapIndexed { j, s -> if (j != setIdx) s else s.copy(weightKg = newKg) },
                     )
-                    if (meta != null) {
-                        ExerciseTaxonomyRow(exercise = meta, centered = true)
-                    }
                 }
-
-                // Both movement frames shown side by side — tapping zooms that single frame.
-                if (meta != null && meta.frames.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        for ((fIdx, frame) in meta.frames.withIndex()) {
-                            Column(
-                                modifier = Modifier.weight(1f).clickable {
-                                    zoomedFrame = frame.file to "${fIdx + 1}. ${frame.label}"
-                                },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                ExerciseAssetImage(
-                                    file = frame.file,
-                                    contentDescription = "${meta.name} — ${frame.label}",
-                                    fullSize = true,
-                                    modifier = Modifier
-                                        .heightIn(max = 152.dp)
-                                        .aspectRatio(1f),
-                                )
-                                Text(
-                                    "${fIdx + 1}. ${frame.label}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
+                onUpdateActive(active.copy(exercises = updated))
+            },
+            onChangeReps = { targetIdx, setIdx, newReps ->
+                val updated = active.exercises.mapIndexed { i, e ->
+                    if (i != targetIdx) e else e.copy(
+                        sets = e.sets.mapIndexed { j, s -> if (j != setIdx) s else s.copy(reps = newReps) },
+                    )
                 }
-
-                // Flat hairline-separated sets list; takes remaining height without page scrolling
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                "SETS",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.8.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                if (activeSetCount < ex.sets.size) "$activeSetCount of ${ex.sets.size} active"
-                                else plural(ex.sets.size, "set"),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        TextButton(
-                            onClick = {
-                                val last = ex.sets.lastOrNull() ?: ActiveSet(0.0, 10, skipped = false)
-                                val updated = active.exercises.mapIndexed { i, e ->
-                                    if (i != targetIdx) e else e.copy(
-                                        sets = e.sets + ActiveSet(last.weightKg, last.reps, skipped = false, extra = true),
-                                    )
-                                }
-                                onUpdateActive(active.copy(exercises = updated))
-                            },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_plus), contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.size(4.dp))
-                            Text("Add set", style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                    ) {
-                        for ((setIdx, set) in ex.sets.withIndex()) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            val rowAlpha = if (set.skipped) 0.45f else 1f
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .alpha(rowAlpha),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        "${setIdx + 1}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-
-                                if (meta?.weighted == false) {
-                                    Text(
-                                        text = "Bodyweight",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textDecoration = if (set.skipped) TextDecoration.LineThrough else TextDecoration.None,
-                                        modifier = Modifier.alpha(rowAlpha),
-                                    )
-                                } else {
-                                    WeightChip(
-                                        weightKg = set.weightKg,
-                                        unit = unit,
-                                        modifier = Modifier.alpha(rowAlpha),
-                                        onClick = if (set.skipped) null else {
-                                            {
-                                                onOpenWeightPicker("${meta?.name ?: ex.exerciseId} — Set ${setIdx + 1}", set.weightKg) { newKg ->
-                                                    val updated = active.exercises.mapIndexed { i, e ->
-                                                        if (i != targetIdx) e else e.copy(
-                                                            sets = e.sets.mapIndexed { j, s -> if (j != setIdx) s else s.copy(weightKg = newKg) },
-                                                        )
-                                                    }
-                                                    onUpdateActive(active.copy(exercises = updated))
-                                                }
-                                            }
-                                        },
-                                    )
-                                }
-
-                                // Compact borderless reps stepper with comfortable >=40dp touch targets
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    modifier = Modifier.alpha(rowAlpha),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .size(width = 36.dp, height = 36.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .clickable(enabled = !set.skipped && set.reps > 1, role = Role.Button) {
-                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    val updated = active.exercises.mapIndexed { i, e ->
-                                                        if (i != targetIdx) e else e.copy(
-                                                            sets = e.sets.mapIndexed { j, s ->
-                                                                if (j != setIdx) s else s.copy(reps = (s.reps - 1).coerceAtLeast(1))
-                                                            },
-                                                        )
-                                                    }
-                                                    onUpdateActive(active.copy(exercises = updated))
-                                                },
-                                        ) {
-                                            Text(
-                                                "−",
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                            )
-                                        }
-                                        Text(
-                                            "${set.reps}r",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold,
-                                            textDecoration = if (set.skipped) TextDecoration.LineThrough else TextDecoration.None,
-                                            modifier = Modifier.padding(horizontal = 4.dp),
-                                        )
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .size(width = 36.dp, height = 36.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .clickable(enabled = !set.skipped && set.reps < 200, role = Role.Button) {
-                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    val updated = active.exercises.mapIndexed { i, e ->
-                                                        if (i != targetIdx) e else e.copy(
-                                                            sets = e.sets.mapIndexed { j, s ->
-                                                                if (j != setIdx) s else s.copy(reps = (s.reps + 1).coerceAtMost(200))
-                                                            },
-                                                        )
-                                                    }
-                                                    onUpdateActive(active.copy(exercises = updated))
-                                                },
-                                        ) {
-                                            Text(
-                                                "+",
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Spacer(Modifier.weight(1f))
-
-                                // Skip / Undo button (planned sets can only be skipped; added extra sets can also be deleted)
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = if (set.skipped) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
-                                        modifier = Modifier
-                                            .heightIn(min = 48.dp)
-                                            .clickable(role = Role.Button) {
-                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                val updated = active.exercises.mapIndexed { i, e ->
-                                                    if (i != targetIdx) e else e.copy(
-                                                        sets = e.sets.mapIndexed { j, s -> if (j != setIdx) s else s.copy(skipped = !s.skipped) },
-                                                    )
-                                                }
-                                                onUpdateActive(active.copy(exercises = updated))
-                                            },
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        ) {
-                                            Icon(
-                                                painterResource(if (set.skipped) R.drawable.ic_undo else R.drawable.ic_skip),
-                                                contentDescription = if (set.skipped) "Undo skip set ${setIdx + 1}" else "Skip set ${setIdx + 1}",
-                                                tint = if (set.skipped) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(15.dp),
-                                            )
-                                            Text(
-                                                if (set.skipped) "Undo" else "Skip",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (set.skipped) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    }
-
-                                    if (set.extra) {
-                                        IconButton(
-                                            onClick = {
-                                                val updated = active.exercises.mapIndexed { i, e ->
-                                                    if (i != targetIdx) e else e.copy(
-                                                        sets = e.sets.filterIndexed { j, _ -> j != setIdx },
-                                                    )
-                                                }
-                                                onUpdateActive(active.copy(exercises = updated))
-                                            },
-                                            modifier = Modifier.size(40.dp),
-                                        ) {
-                                            Icon(
-                                                painterResource(R.drawable.ic_delete),
-                                                contentDescription = "Delete added set ${setIdx + 1}",
-                                                tint = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.size(18.dp),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                onUpdateActive(active.copy(exercises = updated))
+            },
+            onToggleSkip = { targetIdx, setIdx ->
+                val updated = active.exercises.mapIndexed { i, e ->
+                    if (i != targetIdx) e else e.copy(
+                        sets = e.sets.mapIndexed { j, s -> if (j != setIdx) s else s.copy(skipped = !s.skipped) },
+                    )
                 }
-
-                // Big, central whole-exercise checkmark pinned cleanly at the bottom
+                onUpdateActive(active.copy(exercises = updated))
+            },
+            onDeleteSet = { targetIdx, setIdx ->
+                val updated = active.exercises.mapIndexed { i, e ->
+                    if (i != targetIdx) e else e.copy(
+                        sets = e.sets.filterIndexed { j, _ -> j != setIdx },
+                    )
+                }
+                onUpdateActive(active.copy(exercises = updated))
+            },
+            onOpenWeightPicker = onOpenWeightPicker,
+            footer = { targetIdx, activeSetCount ->
+                val isTargetFinal = nextUndoneExcluding(targetIdx) == null
+                val completeLabel = if (isTargetFinal) "Finish workout" else "Complete exercise"
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp),
@@ -964,15 +592,7 @@ private fun ActiveWorkoutView(
                         )
                     }
                 }
-            }
-        }
-    }
-
-    zoomedFrame?.let { (file, caption) ->
-        ImageZoomDialog(
-            file = file,
-            caption = caption,
-            onDismiss = { zoomedFrame = null },
+            },
         )
     }
 }

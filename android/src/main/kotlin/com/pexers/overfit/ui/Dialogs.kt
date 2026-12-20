@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -78,13 +79,13 @@ import com.pexers.overfit.core.DAYS
 import com.pexers.overfit.core.Exercise
 import com.pexers.overfit.core.ExerciseGroup
 import com.pexers.overfit.core.LoggedSet
-import com.pexers.overfit.core.MAX_HISTORY_QUARTERS
 import com.pexers.overfit.core.PlannedExercise
 import com.pexers.overfit.core.UNITS
 import com.pexers.overfit.core.UNIT_KG
 import com.pexers.overfit.core.WEIGHT_BANDS
 import com.pexers.overfit.core.categoryLabel
 import com.pexers.overfit.core.exerciseById
+import com.pexers.overfit.core.formatPlannedSetsSummary
 import com.pexers.overfit.core.formatWeight
 import com.pexers.overfit.core.formatWeightNumber
 import com.pexers.overfit.core.searchExerciseGroups
@@ -99,7 +100,7 @@ const val MAX_PREVIEW_EXERCISES = 4
 
 fun workoutSummaryLine(exercises: List<PlannedExercise>): String {
     if (exercises.isEmpty()) return "No exercises yet"
-    val totalSets = exercises.sumOf { it.sets }
+    val totalSets = exercises.sumOf { it.sets.size }
     return "${plural(exercises.size, "exercise")} · ${plural(totalSets, "set")}"
 }
 
@@ -146,7 +147,7 @@ fun ExercisePreviewList(
                             .background(MaterialTheme.colorScheme.outlineVariant),
                     )
                     Text(
-                        text = "${item.sets}×${item.reps}",
+                        text = formatPlannedSetsSummary(item.sets),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.secondary,
@@ -311,12 +312,16 @@ fun WeightChip(
             .alpha(if (skipped) 0.58f else 1f),
     ) {
         Row(
-            modifier = Modifier.padding(
-                horizontal = if (compact) 6.dp else 10.dp,
-                vertical = if (compact) 3.dp else 8.dp,
-            ),
+            modifier = Modifier
+                .then(if (compact) Modifier else Modifier.widthIn(min = 104.dp))
+                .padding(
+                    start = if (compact) 6.dp else 10.dp,
+                    end = if (compact) 6.dp else 14.dp,
+                    top = if (compact) 3.dp else 8.dp,
+                    bottom = if (compact) 3.dp else 8.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -338,6 +343,8 @@ fun WeightChip(
                 fontWeight = if (compact) FontWeight.SemiBold else FontWeight.Bold,
                 color = textColor,
                 textDecoration = decoration,
+                maxLines = 1,
+                softWrap = false,
             )
             if (!extraText.isNullOrBlank()) {
                 Text(
@@ -345,6 +352,8 @@ fun WeightChip(
                     style = if (compact) MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp) else MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textDecoration = decoration,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }
@@ -569,11 +578,15 @@ fun WeightPickerDialog(
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            softWrap = false,
                                         )
                                         Text(
                                             text = subText,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            softWrap = false,
                                         )
                                     }
                                 }
@@ -1139,7 +1152,7 @@ fun SettingsScreen(
         // Backup & restore
         SettingsActionRow(
             title = "Export JSON backup",
-            subtitle = "Save your workouts and 10-year PR history to a file",
+            subtitle = "Save your workouts and PR history to a file",
             onClick = onExportBackup,
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -1246,7 +1259,7 @@ fun DriveSyncDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Sync your weekly workouts and quarterly history files (up to 10 years) in a private app folder inside your Google Drive.",
+                    "Sync your weekly workouts and quarterly history files in a private app folder inside your Google Drive.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1272,7 +1285,7 @@ fun DriveSyncDialog(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Files", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                "overfit.json + $quarterCount/$MAX_HISTORY_QUARTERS quarters",
+                                "overfit.json + $quarterCount ${if (quarterCount == 1) "quarter" else "quarters"}",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                             )

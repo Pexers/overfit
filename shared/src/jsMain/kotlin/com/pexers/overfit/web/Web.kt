@@ -4,11 +4,15 @@ import com.pexers.overfit.core.ActiveWorkout
 import com.pexers.overfit.core.CATEGORIES
 import com.pexers.overfit.core.DAYS
 import com.pexers.overfit.core.EXERCISES
+import com.pexers.overfit.core.MAX_EXERCISES_PER_WORKOUT
 import com.pexers.overfit.core.MAX_HISTORY_QUARTERS
 import com.pexers.overfit.core.MAX_HISTORY_YEARS
+import com.pexers.overfit.core.MAX_REPS
+import com.pexers.overfit.core.MAX_SETS_PER_EXERCISE
 import com.pexers.overfit.core.IMAGES_PER_EXERCISE
 import com.pexers.overfit.core.PLAN_SORT_OPTIONS
 import com.pexers.overfit.core.Plan
+import com.pexers.overfit.core.PlannedSet
 import com.pexers.overfit.core.QuarterHistory
 import com.pexers.overfit.core.STAT_RANGES
 import com.pexers.overfit.core.WEIGHT_BANDS
@@ -19,6 +23,7 @@ import com.pexers.overfit.core.evaluateWorkoutPrDetails
 import com.pexers.overfit.core.exerciseById
 import com.pexers.overfit.core.exportBackup
 import com.pexers.overfit.core.finishWorkout
+import com.pexers.overfit.core.formatPlannedSetsSummary
 import com.pexers.overfit.core.formatVolume
 import com.pexers.overfit.core.formatWeight
 import com.pexers.overfit.core.formatWeightNumber
@@ -95,6 +100,24 @@ fun maxHistoryQuarters(): Int = MAX_HISTORY_QUARTERS
 
 @JsExport
 fun imagesPerExercise(): Int = IMAGES_PER_EXERCISE
+
+@JsExport
+fun maxSetsPerExercise(): Int = MAX_SETS_PER_EXERCISE
+
+@JsExport
+fun maxExercisesPerWorkout(): Int = MAX_EXERCISES_PER_WORKOUT
+
+@JsExport
+fun plannedSetsSummary(setsRaw: dynamic): String {
+    val list = (fromJs(setsRaw) as? List<*>).orEmpty().mapNotNull { item ->
+        val arr = item as? List<*> ?: return@mapNotNull null
+        if (arr.size < 2) return@mapNotNull null
+        val w = (arr[0] as? Number)?.toDouble() ?: 0.0
+        val r = ((arr[1] as? Number)?.toDouble()?.toInt() ?: 1).coerceIn(1, MAX_REPS)
+        PlannedSet(w, r)
+    }
+    return formatPlannedSetsSummary(list)
+}
 
 @JsExport
 fun generateId(): String = newId()

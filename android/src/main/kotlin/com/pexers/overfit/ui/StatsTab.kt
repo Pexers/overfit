@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import com.pexers.overfit.R
 import com.pexers.overfit.core.CATEGORIES
 import com.pexers.overfit.core.EXERCISES
-import com.pexers.overfit.core.MAX_HISTORY_QUARTERS
 import com.pexers.overfit.core.QuarterHistory
 import com.pexers.overfit.core.RANGE_1Y
 import com.pexers.overfit.core.STAT_RANGES
@@ -92,11 +91,14 @@ fun StatsTab(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Statistics & PR history", style = MaterialTheme.typography.headlineSmall)
             Text(
-                text = "${summary.quarterCount} / $MAX_HISTORY_QUARTERS quarterly files stored (10-year window)",
+                text = "${plural(summary.quarterCount, "quarterly file")} stored",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 for ((id, label) in STAT_RANGES) {
                     FilterChip(
                         selected = range == id,

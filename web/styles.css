@@ -194,6 +194,7 @@ h1, h2, h3, p { margin: 0; }
   font-weight: 600;
   font-size: 0.9rem;
   line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
   box-shadow: var(--shadow);
@@ -223,6 +224,8 @@ h1, h2, h3, p { margin: 0; }
   background: var(--surface);
 }
 .btn.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
+.btn.danger-text { color: var(--danger); }
+.btn.danger-text:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
 
 .btn.small { padding: 6px 10px; font-size: 0.84rem; }
 
@@ -459,15 +462,17 @@ h1, h2, h3, p { margin: 0; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
-  padding: 5px 10px 5px 8px;
+  min-height: 40px;
+  padding: 7px 14px 7px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
 .weight-chip.compact {
@@ -526,30 +531,6 @@ button.weight-chip:hover:not(:disabled) {
   gap: 14px;
 }
 
-.draft-workout-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.section-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.section-divider::before,
-.section-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-
 .sort-control {
   display: inline-flex;
   align-items: center;
@@ -590,7 +571,6 @@ button.weight-chip:hover:not(:disabled) {
   flex-direction: column;
   gap: 12px;
 }
-.workout-card.editing,
 .workout-card.done {
   border-color: var(--accent-border);
 }
@@ -717,11 +697,6 @@ button.ex-pill-more:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
-.workout-edit-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 
 .day-assign-row {
   display: flex;
@@ -748,10 +723,10 @@ button.ex-pill-more:hover {
 }
 .day-chip.readonly { cursor: default; }
 
+/* Lean hairline-separated exercise reorder list inside Workout Editor Details */
 .ex-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 .ex-list.is-dragging { user-select: none; }
 .ex-list.is-dragging .ex-row:not(.dragging) {
@@ -759,14 +734,10 @@ button.ex-pill-more:hover {
 }
 
 .ex-row {
-  display: grid;
-  grid-template-columns: 28px 104px minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  column-gap: 12px;
-  row-gap: 8px;
-  padding: 12px 2px;
-  border-radius: 0;
-  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 2px;
   border-top: 1px solid var(--border);
   background: transparent;
 }
@@ -781,13 +752,11 @@ button.ex-pill-more:hover {
 }
 
 .drag-handle {
-  grid-column: 1;
-  grid-row: 1 / -1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: stretch;
-  width: 28px;
+  width: 30px;
+  height: 36px;
   padding: 0;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
@@ -807,26 +776,49 @@ button.ex-pill-more:hover {
 .drag-handle:active:not(:disabled) { cursor: grabbing; }
 .drag-handle:disabled { opacity: 0.35; cursor: default; }
 
-.ex-thumb-btn {
-  grid-column: 2;
-  grid-row: 1 / -1;
-  position: relative;
-  align-self: start;
-  width: 104px;
-  height: 104px;
-  padding: 0;
+.ex-row-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  border: 0;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--art-bg);
-  overflow: hidden;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
   cursor: pointer;
+  transition: background 0.14s;
+}
+.ex-row-open:hover { background: var(--surface-hover); }
+.ex-order-idx {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
-.ex-thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-.ex-row .ex-head { grid-column: 3; grid-row: 1; align-self: start; }
-.ex-row .edit-controls { grid-column: 3; grid-row: 2; align-self: center; }
-.ex-row .ex-foot { grid-column: 3; grid-row: 3; align-self: end; }
+.ex-row-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ex-row-chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
 
 .ex-body {
   flex: 1;
@@ -856,63 +848,109 @@ button.ex-pill-more:hover {
   gap: 8px;
   flex-wrap: wrap;
 }
-.ex-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 32px;
-}
 
-.edit-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.num-field {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 0.84rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-.num-field input {
-  width: 52px;
-  border: 0;
-  background: transparent;
-  text-align: center;
-  font-weight: 700;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-.num-field input:focus { outline: none; }
-
-/* Active Workout (Start Mode — Full-Screen, Borderless, No-Scroll Step Flow) */
-body.is-training {
+/* Full-Screen Mode (Reused by Active Training & Workout Editor — Zero Top/Bottom Chrome) */
+body.is-fullscreen {
   height: 100dvh;
   overflow: hidden;
 }
-body.is-training .bar,
-body.is-training .foot {
+body.is-fullscreen.is-picker-open {
+  height: auto;
+  overflow: auto;
+}
+body.is-fullscreen .bar,
+body.is-fullscreen .foot {
   display: none;
 }
-body.is-training .shell {
+body.is-fullscreen .shell {
   height: 100dvh;
   max-width: 720px;
   padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   gap: 8px;
   overflow: hidden;
 }
+body.is-fullscreen.is-picker-open .shell {
+  height: auto;
+  min-height: 100dvh;
+  max-width: 980px;
+  overflow: visible;
+  gap: 18px;
+}
 /* Short viewports (landscape phones, large font scale): never trap controls off-screen. */
 @media (max-height: 560px) {
-  body.is-training, body.is-training .shell { height: auto; min-height: 100dvh; overflow-y: auto; }
+  body.is-fullscreen, body.is-fullscreen .shell { height: auto; min-height: 100dvh; overflow-y: auto; }
+}
+
+.edit-title-group {
+  flex: 1;
+  min-width: 0;
+}
+.edit-inline-name {
+  flex: 0 1 auto;
+  width: min(220px, 100%);
+  min-width: 80px;
+  max-width: min(320px, 100%);
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: -0.015em;
+  transition: border-color 0.14s, background 0.14s;
+}
+@supports (field-sizing: content) {
+  .edit-inline-name {
+    width: auto;
+    field-sizing: content;
+  }
+}
+.edit-inline-name:hover {
+  border-color: var(--border);
+  background: var(--surface);
+}
+.edit-inline-name:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.train-ex-title-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.stage-remove-ex {
+  flex-shrink: 0;
+}
+.edit-details {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 6px 0 12px;
+}
+.edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.edit-details .workout-name-input {
+  max-width: none;
+  width: 100%;
+  background: var(--surface);
+}
+.edit-danger-foot {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-start;
 }
 
 .train-top {
@@ -1141,12 +1179,16 @@ body.is-training .shell {
   border-top: 1px solid var(--border);
   flex-shrink: 0;
 }
-.train-set-row .weight-chip { min-width: 92px; }
+.train-set-row .weight-chip,
+.train-set-row .set-equip {
+  min-width: 108px;
+}
 .set-row-actions {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
 }
 .set-del-btn {
   width: 36px;
@@ -1176,6 +1218,7 @@ body.is-training .shell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   font-size: 0.8rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -1189,6 +1232,7 @@ body.is-training .shell {
   border-radius: var(--radius-sm);
   border: 0;
   background: var(--bg-subtle);
+  flex-shrink: 0;
 }
 .step-btn {
   width: 36px;
@@ -1561,6 +1605,7 @@ body.is-training .shell {
 
 /* Dialogs */
 dialog.dialog {
+  margin: auto;
   width: min(480px, calc(100vw - 24px));
   max-height: calc(100dvh - 32px);
   border: 1px solid var(--border-strong);
@@ -1659,9 +1704,25 @@ dialog.dialog.fixed-h form {
 }
 .picker-search input:focus { outline: none; }
 .picker-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.picker-cat-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.picker-cat-wrap .icon {
+  position: absolute;
+  right: 11px;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
 .picker-cat-select {
+  appearance: none;
+  -webkit-appearance: none;
   min-height: 42px;
-  padding: 0 12px;
+  padding: 0 34px 0 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
@@ -1669,6 +1730,11 @@ dialog.dialog.fixed-h form {
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+.picker-cat-select:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
 }
 .picker-cat-select:focus {
   border-color: var(--accent);
@@ -1949,7 +2015,8 @@ dialog.dialog.fixed-h form {
 .weight-preset-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
   padding: 9px 10px 9px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
@@ -1969,10 +2036,10 @@ dialog.dialog.fixed-h form {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.2;
+  line-height: 1.25;
 }
-.weight-preset-main { font-weight: 800; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
-.weight-preset-sub { font-size: 0.72rem; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.weight-preset-main { font-weight: 800; font-size: 0.9rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.weight-preset-sub { font-size: 0.72rem; color: var(--muted); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Settings */
 .setting {
@@ -2123,23 +2190,11 @@ dialog.dialog.fixed-h form {
   .day-pill .day-short { font-size: 0.84rem; }
   .day-pill .day-meta { font-size: 0.68rem; gap: 3px; white-space: nowrap; }
   .day-pill .today-dot { width: 5px; height: 5px; }
-  .ex-row {
-    grid-template-columns: 24px 88px minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-    column-gap: 10px;
-    row-gap: 10px;
-  }
-  .ex-row .drag-handle { grid-row: 1; width: 24px; height: 88px; align-self: start; }
-  .ex-row .ex-thumb-btn { grid-row: 1; width: 88px; height: 88px; }
-  .ex-row .ex-head { grid-column: 3; grid-row: 1; align-self: start; }
-  .ex-row .ex-name { font-size: 0.92rem; line-height: 1.2; }
-  .ex-row .edit-controls { grid-column: 1 / -1; grid-row: 2; align-self: center; }
-  .ex-row .ex-foot { grid-column: 1 / -1; grid-row: 3; align-self: center; }
   .train-stage { padding: 0; gap: 8px; }
   .train-frames { gap: 8px; }
   .train-set-row { gap: 8px; padding: 6px 0; }
   .train-set-row .weight-chip,
-  .train-set-row .set-equip { min-width: 82px; }
+  .train-set-row .set-equip { min-width: 98px; }
   .skip-btn { padding: 6px 8px; font-size: 0.76rem; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2153,5 +2208,17 @@ dialog.dialog.fixed-h form {
   .nav-tab { padding: 6px 8px; font-size: 0.78rem; gap: 4px; }
   .nav-tab .icon { width: 14px; height: 14px; }
   .icon-btn { width: 32px; height: 32px; }
+  .train-set-row { gap: 6px; }
+  .train-set-row .weight-chip { padding: 7px 12px 7px 9px; font-size: 0.86rem; }
+  .step-btn { width: 32px; height: 36px; }
+  .reps-input-wrap { padding: 0 2px; }
+  .reps-input-wrap input { width: 30px; }
   .reps-input-wrap span { display: none; }
+  .skip-btn { padding: 6px; }
+  .skip-btn span { display: none; }
+  dialog.dialog form { padding: 16px; gap: 12px; }
+  .weight-band-row { gap: 6px; }
+  .weight-preset-btn { gap: 6px; padding: 8px 7px 8px 6px; }
+  .weight-preset-main { font-size: 0.82rem; }
+  .weight-preset-sub { font-size: 0.68rem; }
 }

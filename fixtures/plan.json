@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "updated": "2026-12-18T18:00:00.000Z",
   "settings": {
     "unit": "kg"
@@ -9,44 +9,44 @@
       "id": "wk_push_forearms",
       "name": "Push & Forearms",
       "exercises": [
-        { "id": "ex000001", "exerciseId": "close-grip-push-up", "sets": 1, "reps": 50, "weightKg": 0 },
-        { "id": "ex000002", "exerciseId": "incline-dumbbell-bench-press", "sets": 3, "reps": 10, "weightKg": 25 },
-        { "id": "ex000003", "exerciseId": "arnold-press", "sets": 3, "reps": 10, "weightKg": 17.5 },
-        { "id": "ex000004", "exerciseId": "dumbbell-lateral-raise", "sets": 3, "reps": 18, "weightKg": 7.5 },
-        { "id": "ex000005", "exerciseId": "arm-wrestling-rising", "sets": 3, "reps": 15, "weightKg": 20 },
-        { "id": "ex000006", "exerciseId": "hand-grip", "sets": 4, "reps": 12, "weightKg": 0 }
+        { "id": "ex000001", "exerciseId": "close-grip-push-up", "sets": [[0, 50]] },
+        { "id": "ex000002", "exerciseId": "incline-dumbbell-bench-press", "sets": [[20, 12], [22.5, 10], [25, 8]] },
+        { "id": "ex000003", "exerciseId": "arnold-press", "sets": [[15, 10], [17.5, 10], [17.5, 10]] },
+        { "id": "ex000004", "exerciseId": "dumbbell-lateral-raise", "sets": [[7.5, 18], [7.5, 18], [7.5, 18]] },
+        { "id": "ex000005", "exerciseId": "arm-wrestling-rising", "sets": [[17.5, 15], [20, 15], [20, 15]] },
+        { "id": "ex000006", "exerciseId": "hand-grip", "sets": [[0, 12], [0, 12], [0, 12], [0, 12]] }
       ]
     },
     {
       "id": "wk_triceps_core",
       "name": "Upper Triceps & Core",
       "exercises": [
-        { "id": "ex000007", "exerciseId": "bench-press", "sets": 4, "reps": 8, "weightKg": 85 },
-        { "id": "ex000008", "exerciseId": "dumbbell-skull-crusher", "sets": 3, "reps": 10, "weightKg": 15 },
-        { "id": "ex000009", "exerciseId": "triceps-kickback", "sets": 3, "reps": 12, "weightKg": 12.5 },
-        { "id": "ex000010", "exerciseId": "decline-crunches", "sets": 3, "reps": 18, "weightKg": 0 },
-        { "id": "ex000011", "exerciseId": "side-hip-raise", "sets": 2, "reps": 30, "weightKg": 0 }
+        { "id": "ex000007", "exerciseId": "bench-press", "sets": [[75, 10], [80, 8], [85, 8], [87.5, 6]] },
+        { "id": "ex000008", "exerciseId": "dumbbell-skull-crusher", "sets": [[15, 10], [15, 10], [15, 10]] },
+        { "id": "ex000009", "exerciseId": "triceps-kickback", "sets": [[12.5, 12], [12.5, 12], [12.5, 12]] },
+        { "id": "ex000010", "exerciseId": "decline-crunches", "sets": [[0, 18], [0, 18], [0, 18]] },
+        { "id": "ex000011", "exerciseId": "side-hip-raise", "sets": [[0, 30], [0, 30]] }
       ]
     },
     {
       "id": "wk_pull_legs",
       "name": "Back, Legs & Biceps",
       "exercises": [
-        { "id": "ex000012", "exerciseId": "bent-over-barbell-row", "sets": 3, "reps": 10, "weightKg": 75 },
-        { "id": "ex000013", "exerciseId": "deadlift", "sets": 3, "reps": 5, "weightKg": 145 },
-        { "id": "ex000014", "exerciseId": "barbell-squat", "sets": 4, "reps": 6, "weightKg": 115 },
-        { "id": "ex000015", "exerciseId": "pistol-squats", "sets": 2, "reps": 12, "weightKg": 0 },
-        { "id": "ex000016", "exerciseId": "barbell-curl", "sets": 3, "reps": 10, "weightKg": 37.5 },
-        { "id": "ex000017", "exerciseId": "hammer-curl", "sets": 3, "reps": 10, "weightKg": 17.5 }
+        { "id": "ex000012", "exerciseId": "bent-over-barbell-row", "sets": [[70, 10], [75, 10], [75, 10]] },
+        { "id": "ex000013", "exerciseId": "deadlift", "sets": [[135, 5], [145, 5], [150, 5]] },
+        { "id": "ex000014", "exerciseId": "barbell-squat", "sets": [[100, 8], [110, 6], [115, 6], [115, 6]] },
+        { "id": "ex000015", "exerciseId": "pistol-squats", "sets": [[0, 12], [0, 12]] },
+        { "id": "ex000016", "exerciseId": "barbell-curl", "sets": [[35, 10], [37.5, 10], [37.5, 10]] },
+        { "id": "ex000017", "exerciseId": "hammer-curl", "sets": [[17.5, 10], [17.5, 10], [17.5, 10]] }
       ]
     },
     {
       "id": "wk_grip_finisher",
       "name": "Grip & Arms Finisher",
       "exercises": [
-        { "id": "ex000018", "exerciseId": "bench-press", "sets": 2, "reps": 10, "weightKg": 75 },
-        { "id": "ex000019", "exerciseId": "arm-wrestling-pronation", "sets": 3, "reps": 15, "weightKg": 17.5 },
-        { "id": "ex000020", "exerciseId": "barbell-curl", "sets": 3, "reps": 10, "weightKg": 35 }
+        { "id": "ex000018", "exerciseId": "bench-press", "sets": [[75, 10], [75, 10]] },
+        { "id": "ex000019", "exerciseId": "arm-wrestling-pronation", "sets": [[17.5, 15], [17.5, 15], [17.5, 15]] },
+        { "id": "ex000020", "exerciseId": "barbell-curl", "sets": [[35, 10], [35, 10], [35, 10]] }
       ]
     }
   ],

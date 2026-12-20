@@ -2,7 +2,7 @@
 
 <h1><img src=".github/assets/logo.svg" alt="Overfit" width="211" height="64"></h1>
 
-**Plan your week. Lift. Track ten years of progress.**
+**Plan. Lift. Overachieve.**
 
 [![CI/CD](https://github.com/Pexers/overfit/actions/workflows/cicd.yml/badge.svg)](https://github.com/Pexers/overfit/actions/workflows/cicd.yml)
 [![Release](https://img.shields.io/github/v/release/Pexers/overfit?label=APK)](https://github.com/Pexers/overfit/releases/latest)
@@ -20,8 +20,8 @@
 
 ---
 
-Overfit is a fast, distraction-free gym workout planner and 10-year personal
-record tracker for **Android** and the **web**, powered by a shared Kotlin
+Overfit is a fast, distraction-free gym workout planner and personal record
+tracker for **Android** and the **web**, powered by a shared Kotlin
 Multiplatform core and synced directly through your own Google Drive.
 
 - **Built for the gym floor.** Opens straight on today’s workout so you can
@@ -30,14 +30,13 @@ Multiplatform core and synced directly through your own Google Drive.
 - **Private by design.** No accounts, no ads, no tracking, and no backend
   servers. Your plan and history live on your device and in your own Google
   Drive app folder.
-- **Ten years of history, always fast.** Workouts are stored in compact
-  quarterly shards (at most 40 files) with full JSON export/import backup at
-  any time.
+- **Sharded history, always fast.** Workouts are stored in compact quarterly
+  shards with full JSON export/import backup at any time.
 
 | Active workout | Statistics & PRs |
 | :---: | :---: |
 | <img src=".github/assets/train.png" alt="Active workout view in light and dark mode" width="400"> | <img src=".github/assets/web.png" alt="Web app showing personal record progression and quarterly history statistics" width="455"> |
-| *Step through every exercise in light or dark mode with two-frame form guides.* | *Ten years of quarterly history, personal records, and progression charts.* |
+| *Step through every exercise in light or dark mode with two-frame form guides.* | *Quarterly workout history, personal records, and progression charts.* |
 
 ## Table of contents
 
@@ -50,9 +49,9 @@ Multiplatform core and synced directly through your own Google Drive.
 ## Features
 
 - **Three focused menus: Plan, Train, Statistics.**
-  - **Plan:** Build reusable saved workouts with body-part categories (`Chest`, `Back`, `Shoulders`, `Arms`, `Legs`, `Core`), grouped exercise variations (e.g. bench angles), sets, reps, and color-coded weights, then assign any workout to one or more weekdays.
+  - **Plan:** Build reusable saved workouts with body-part categories (`Chest`, `Back`, `Shoulders`, `Arms`, `Legs`, `Core`), grouped exercise variations (e.g. bench angles), and full-screen per-set weight and rep editing (e.g. ramping weights across sets), then assign any workout to one or more weekdays.
   - **Train (default tab):** Opens on today’s highlighted weekday so you can start lifting immediately. Starting a workout locks navigation until you finish or discard it, with an optional elapsed timer and per-exercise two-frame illustrations.
-  - **Statistics:** Explore up to 10 years of sharded quarterly history with PR progression charts (max weight, Est. 1RM, volume), weekly frequency bars, muscle-group volume, and per-session history deletion.
+  - **Statistics:** Explore sharded quarterly history with PR progression charts (max weight, Est. 1RM, volume), weekly frequency bars, muscle-group volume, and per-session history deletion.
 - **Light & Dark appearance + KG / LBS.** Defaults to your device’s current theme and lets you switch between light and dark mode with a single tap in **Settings**, alongside **KG** and **LBS** weight units.
 - **Color-coded quick weights + custom input.** Pick from the 5–90 lbs adjustable color-coded ranges (automatically converted to exact **KG** when KG is selected) or type any custom weight. Every weight chip shows its color band on the left rail for instant scanning mid-set.
 - **Multi-workout daily history.** Performing multiple distinct workouts on the same day saves each workout separately (`YYYY-MM-DD#<workoutId>`) and aggregates overlapping exercises in Statistics, while redoing the same workout overwrites only that workout’s entry.
@@ -75,13 +74,13 @@ modern browser and install it from the address bar as an offline-ready PWA.
 
 ## How it works
 
-### Sync & 10-year history
+### Sync & quarterly history
 
 Your weekly workouts and settings live in `overfit.json`, while completed
 sessions are sharded into one small file per quarter
-(`overfit-history-YYYY-Q#.json`, up to 40 quarters / 10 years) inside a hidden
-Google Drive `appDataFolder` that only Overfit can see. Edits merge by
-timestamp across devices, and only touched quarters are uploaded.
+(`overfit-history-YYYY-Q#.json`) inside a hidden Google Drive `appDataFolder`
+that only Overfit can see. Edits merge by timestamp across devices, and only
+touched quarters are uploaded.
 
 ### Exercise Image Engine
 

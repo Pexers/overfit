@@ -98,7 +98,7 @@ Each angle is its own `exercises/definitions/<id>.json` file generating `<id>_1.
 
 In both Web and Android, `searchExerciseGroups(query, category)` collapses matching members of the same `group` into one picker card with left/right arrows (`‹` / `›`) and a `k / N` counter. If a search query matches only one member (e.g. `"high incline"`), that member renders directly as a normal single card without arrows.
 
-> **Renaming or splitting an existing exercise ID:** Add a backward-compatible mapping in `resolveExercise()` inside `shared/src/commonMain/kotlin/com/pexers/overfit/core/Catalog.kt` so existing saved plans and 10-year quarterly history migrate automatically without losing PRs.
+> **Renaming or splitting an existing exercise ID:** Add a backward-compatible mapping in `resolveExercise()` inside `shared/src/commonMain/kotlin/com/pexers/overfit/core/Catalog.kt` so existing saved plans and quarterly history migrate automatically without losing PRs.
 
 #### C. Close-up / zoomed exercise
 

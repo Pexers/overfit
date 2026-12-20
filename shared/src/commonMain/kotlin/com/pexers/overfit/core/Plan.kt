@@ -1,6 +1,6 @@
 package com.pexers.overfit.core
 
-const val PLAN_VERSION = 2
+const val PLAN_VERSION = 3
 const val PLAN_FILE = "overfit.json"
 const val MAX_WORKOUTS = 60
 const val MAX_WORKOUTS_PER_DAY = 10
@@ -35,20 +35,37 @@ val DAYS: List<DayOfWeekInfo> = listOf(
 internal val DAY_IDS: Set<String> = DAYS.mapTo(LinkedHashSet()) { it.id }
 internal val ITEM_ID_RE = Regex("^[a-z0-9_-]{1,24}$")
 
+/** A single planned set with its own target weight and reps (stored compactly as `[weightKg, reps]`). */
+data class PlannedSet(
+    val weightKg: Double = 0.0,
+    val reps: Int = 10,
+) {
+    fun toCompactList(): List<Any> = listOf(roundKg(weightKg), reps.coerceIn(1, MAX_REPS))
+}
+
 data class PlannedExercise(
     val id: String,
     val exerciseId: String,
-    val sets: Int = 3,
-    val reps: Int = 10,
-    val weightKg: Double = 0.0,
+    val sets: List<PlannedSet> = defaultPlannedSets(),
 ) {
     fun toMap(): Map<String, Any?> = mapOf(
         "id" to id,
         "exerciseId" to exerciseId,
-        "sets" to sets,
-        "reps" to reps,
-        "weightKg" to roundKg(weightKg),
+        "sets" to sets.map { it.toCompactList() },
     )
+}
+
+fun defaultPlannedSets(count: Int = 3, reps: Int = 10, weightKg: Double = 0.0): List<PlannedSet> =
+    List(count.coerceIn(1, MAX_SETS_PER_EXERCISE)) {
+        PlannedSet(weightKg = roundKg(weightKg), reps = reps.coerceIn(1, MAX_REPS))
+    }
+
+/** Compact summary label for planned sets (e.g. "3×10" when uniform, "3×8–12" when reps vary). */
+fun formatPlannedSetsSummary(sets: List<PlannedSet>): String {
+    if (sets.isEmpty()) return "0 sets"
+    val minR = sets.minOf { it.reps }
+    val maxR = sets.maxOf { it.reps }
+    return if (minR == maxR) "${sets.size}×$minR" else "${sets.size}×$minR–$maxR"
 }
 
 /** A reusable workout template that can be assigned to one or multiple weekdays. */
@@ -227,7 +244,7 @@ fun normalizePlan(raw: Any?): Plan {
     if (version > PLAN_VERSION) {
         throw OverfitDataException("Saved by a newer version of Overfit. Update the app to sync.")
     }
-    if (version < 1.0 || version % 1.0 != 0.0) throw OverfitDataException(NOT_A_PLAN)
+    if (version < PLAN_VERSION.toDouble() || version % 1.0 != 0.0) throw OverfitDataException(NOT_A_PLAN)
 
     val s = o["settings"] as? Map<*, *>
     val settings = Settings(unit = normalizeUnit(s?.string("unit")))
@@ -235,51 +252,30 @@ fun normalizePlan(raw: Any?): Plan {
     val workouts = ArrayList<WorkoutTemplate>()
     val scheduleMap = LinkedHashMap<String, List<String>>()
 
-    if (version.toInt() == 1 && o["workouts"] == null) {
-        // Seamless v1 -> v2 migration: turn each non-empty v1 DayPlan into a saved WorkoutTemplate.
-        val byDay = HashMap<String, List<String>>()
-        for (entry in (o["week"] as? List<*>).orEmpty()) {
-            val d = entry as? Map<*, *> ?: continue
-            val dayId = d.string("day")?.lowercase()?.takeIf { it in DAY_IDS } ?: continue
-            val name = d.string("name")?.trim()?.take(60).orEmpty().ifBlank { "${dayLabel(dayId)} Workout" }
-            val seenIds = HashSet<String>()
-            val exercises = (d["exercises"] as? List<*>).orEmpty()
-                .mapNotNull(::normalizePlannedExercise)
-                .filter { seenIds.add(it.id) }
-                .take(MAX_EXERCISES_PER_WORKOUT)
-            if (exercises.isNotEmpty() || d.string("name")?.trim()?.isNotEmpty() == true) {
-                val wid = "w_$dayId"
-                workouts += WorkoutTemplate(id = wid, name = name, exercises = exercises)
-                byDay[dayId] = listOf(wid)
-            }
-        }
-        for (d in DAYS) scheduleMap[d.id] = byDay[d.id].orEmpty()
-    } else {
-        val seenW = HashSet<String>()
-        for (entry in (o["workouts"] as? List<*>).orEmpty()) {
-            val m = entry as? Map<*, *> ?: continue
-            val id = m.string("id")?.lowercase()?.takeIf(ITEM_ID_RE::matches) ?: newId()
-            if (!seenW.add(id)) continue
-            val name = m.string("name")?.trim()?.take(60).orEmpty().ifBlank { "Workout" }
-            val seenEx = HashSet<String>()
-            val exercises = (m["exercises"] as? List<*>).orEmpty()
-                .mapNotNull(::normalizePlannedExercise)
-                .filter { seenEx.add(it.id) }
-                .take(MAX_EXERCISES_PER_WORKOUT)
-            val createdAt = parseTime(m.string("createdAt"))
-            workouts += WorkoutTemplate(id = id, name = name, exercises = exercises, createdAt = createdAt)
-            if (workouts.size >= MAX_WORKOUTS) break
-        }
-        val validIds = workouts.mapTo(HashSet()) { it.id }
-        val rawSched = o["schedule"] as? Map<*, *>
-        for (d in DAYS) {
-            val ids = (rawSched?.get(d.id) as? List<*>).orEmpty()
-                .mapNotNull { (it as? String)?.lowercase() }
-                .filter { it in validIds }
-                .distinct()
-                .take(MAX_WORKOUTS_PER_DAY)
-            scheduleMap[d.id] = ids
-        }
+    val seenW = HashSet<String>()
+    for (entry in (o["workouts"] as? List<*>).orEmpty()) {
+        val m = entry as? Map<*, *> ?: continue
+        val id = m.string("id")?.lowercase()?.takeIf(ITEM_ID_RE::matches) ?: newId()
+        if (!seenW.add(id)) continue
+        val name = m.string("name")?.trim()?.take(60).orEmpty().ifBlank { "Workout" }
+        val seenEx = HashSet<String>()
+        val exercises = (m["exercises"] as? List<*>).orEmpty()
+            .mapNotNull(::normalizePlannedExercise)
+            .filter { seenEx.add(it.id) }
+            .take(MAX_EXERCISES_PER_WORKOUT)
+        val createdAt = parseTime(m.string("createdAt"))
+        workouts += WorkoutTemplate(id = id, name = name, exercises = exercises, createdAt = createdAt)
+        if (workouts.size >= MAX_WORKOUTS) break
+    }
+    val validIds = workouts.mapTo(HashSet()) { it.id }
+    val rawSched = o["schedule"] as? Map<*, *>
+    for (d in DAYS) {
+        val ids = (rawSched?.get(d.id) as? List<*>).orEmpty()
+            .mapNotNull { (it as? String)?.lowercase() }
+            .filter { it in validIds }
+            .distinct()
+            .take(MAX_WORKOUTS_PER_DAY)
+        scheduleMap[d.id] = ids
     }
 
     val qMap = LinkedHashMap<String, Long>()
@@ -311,15 +307,23 @@ fun normalizePlannedExercise(raw: Any?): PlannedExercise? {
     val rawId = o.string("exerciseId")?.trim().orEmpty()
     val meta = resolveExercise(rawId, o.string("variant")) ?: return null
     val id = o.string("id")?.lowercase()?.takeIf(ITEM_ID_RE::matches) ?: newId()
-    val sets = (o.int("sets") ?: 3).coerceIn(1, MAX_SETS_PER_EXERCISE)
-    val reps = (o.int("reps") ?: 10).coerceIn(1, MAX_REPS)
-    val weightKg = if (meta.weighted) roundKg(o.number("weightKg") ?: 0.0) else 0.0
+    val sets = (o["sets"] as? List<*>).orEmpty()
+        .mapNotNull { item ->
+            val arr = item as? List<*> ?: return@mapNotNull null
+            if (arr.size < 2) return@mapNotNull null
+            val rawW = (arr[0] as? Number)?.toDouble() ?: return@mapNotNull null
+            val rawR = (arr[1] as? Number)?.toDouble()?.toInt() ?: return@mapNotNull null
+            PlannedSet(
+                weightKg = if (meta.weighted) roundKg(rawW) else 0.0,
+                reps = rawR.coerceIn(1, MAX_REPS),
+            )
+        }
+        .take(MAX_SETS_PER_EXERCISE)
+        .ifEmpty { defaultPlannedSets() }
     return PlannedExercise(
         id = id,
         exerciseId = meta.id,
         sets = sets,
-        reps = reps,
-        weightKg = weightKg,
     )
 }
 
@@ -330,12 +334,19 @@ private fun normalizeWorkout(workout: WorkoutTemplate): WorkoutTemplate {
         .mapNotNull { item ->
             val meta = resolveExercise(item.exerciseId) ?: return@mapNotNull null
             val eid = item.id.lowercase()
+            val cleanSets = item.sets
+                .take(MAX_SETS_PER_EXERCISE)
+                .map { s ->
+                    PlannedSet(
+                        weightKg = if (meta.weighted) roundKg(s.weightKg) else 0.0,
+                        reps = s.reps.coerceIn(1, MAX_REPS),
+                    )
+                }
+                .ifEmpty { defaultPlannedSets() }
             item.copy(
                 id = if (ITEM_ID_RE.matches(eid) && seen.add(eid)) eid else newId().also { nid -> seen.add(nid) },
                 exerciseId = meta.id,
-                sets = item.sets.coerceIn(1, MAX_SETS_PER_EXERCISE),
-                reps = item.reps.coerceIn(1, MAX_REPS),
-                weightKg = if (meta.weighted) roundKg(item.weightKg) else 0.0,
+                sets = cleanSets,
             )
         }
         .take(MAX_EXERCISES_PER_WORKOUT)
@@ -495,15 +506,15 @@ fun startWorkout(
         val meta = resolveExercise(planned.exerciseId)
         val exId = meta?.id ?: planned.exerciseId
         val weighted = meta?.weighted ?: true
-        val defaultWeight = if (!weighted) {
-            0.0
-        } else if (planned.weightKg > 0.0) {
-            planned.weightKg
-        } else {
-            lastWeightsKg[exId] ?: 0.0
-        }
-        val sets = List(planned.sets.coerceIn(1, MAX_SETS_PER_EXERCISE)) {
-            ActiveSet(weightKg = roundKg(defaultWeight), reps = planned.reps.coerceIn(1, MAX_REPS), skipped = false)
+        val fallbackWeight = if (weighted) lastWeightsKg[exId] ?: 0.0 else 0.0
+        val plannedSets = planned.sets.ifEmpty { defaultPlannedSets() }
+        val sets = plannedSets.take(MAX_SETS_PER_EXERCISE).map { ps ->
+            val w = when {
+                !weighted -> 0.0
+                ps.weightKg > 0.0 -> ps.weightKg
+                else -> fallbackWeight
+            }
+            ActiveSet(weightKg = roundKg(w), reps = ps.reps.coerceIn(1, MAX_REPS), skipped = false)
         }
         ActiveExercise(exerciseId = exId, sets = sets, done = false)
     }

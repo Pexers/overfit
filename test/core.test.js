@@ -90,13 +90,16 @@ test('web app: every core import exists, offline shell files exist, and all 2-fr
   assert.equal(totalFrames, 52);
 });
 
-test('compiled core v2: reusable workouts, bodyweight Reps PRs, multi-workout days, color presets, tombstones, and JSON backup', () => {
+test('compiled core v3: per-set weights, reusable workouts, bodyweight Reps PRs, multi-workout days, color presets, tombstones, and JSON backup', () => {
   const plan = JSON.parse(fixture('plan.json'));
   const quarter = JSON.parse(fixture('quarter-2026-Q4.json'));
 
   assert.deepEqual(core.cleanPlan(plan), plan);
+  assert.throws(() => core.cleanPlan({ version: 2, workouts: [] }));
   assert.throws(() => core.cleanPlan({ version: 99, workouts: [] }), /newer version/);
   assert.deepEqual(core.cleanQuarter(quarter), quarter);
+  assert.equal(core.plannedSetsSummary([[20, 12], [22.5, 10], [25, 8]]), '3×8–12');
+  assert.equal(core.plannedSetsSummary([[15, 10], [15, 10], [15, 10]]), '3×10');
 
   // Plan sort options & sorting by name/schedule/createdAt.
   assert.deepEqual(core.planSortOptions().map((o) => o.id), ['newest', 'oldest', 'name', 'schedule']);
@@ -123,6 +126,8 @@ test('compiled core v2: reusable workouts, bodyweight Reps PRs, multi-workout da
 
   // Completing a workout with same workoutId on same date overwrites that workout while preserving other workouts on that day.
   const active = core.beginWorkout(plan, 'wk_triceps_core', 'fri', '2026-12-18', [quarter]);
+  assert.deepEqual(active.exercises[0].sets.map((s) => s.weightKg), [75, 80, 85, 87.5]);
+  assert.deepEqual(active.exercises[0].sets.map((s) => s.reps), [10, 8, 8, 6]);
   assert.equal(active.exercises[0].sets.every((s) => !s.extra), true);
   for (const ex of active.exercises) {
     ex.done = true;
@@ -182,8 +187,8 @@ test('compiled core v2: reusable workouts, bodyweight Reps PRs, multi-workout da
       id: 'wk_legacy',
       name: 'Legacy',
       exercises: [
-        { id: 'e_leg1', exerciseId: 'dumbbell-bench-press', variant: 'incline', sets: 3, reps: 10, weightKg: 20 },
-        { id: 'e_leg2', exerciseId: 'dumbbell-bench-press', sets: 3, reps: 8, weightKg: 25 },
+        { id: 'e_leg1', exerciseId: 'dumbbell-bench-press', variant: 'incline', sets: [[20, 10], [22.5, 10]] },
+        { id: 'e_leg2', exerciseId: 'dumbbell-bench-press', sets: [[25, 8], [27.5, 8]] },
       ],
     }],
   });

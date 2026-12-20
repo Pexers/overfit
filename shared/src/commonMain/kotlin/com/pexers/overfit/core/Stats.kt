@@ -1,15 +1,17 @@
 package com.pexers.overfit.core
 
+const val RANGE_1M = "1m"
 const val RANGE_3M = "3m"
+const val RANGE_6M = "6m"
 const val RANGE_1Y = "1y"
-const val RANGE_3Y = "3y"
-const val RANGE_10Y = "10y"
+const val RANGE_ALL = "all"
 
 val STAT_RANGES: List<Pair<String, String>> = listOf(
+    RANGE_1M to "1M",
     RANGE_3M to "3M",
+    RANGE_6M to "6M",
     RANGE_1Y to "1Y",
-    RANGE_3Y to "3Y",
-    RANGE_10Y to "10Y",
+    RANGE_ALL to "All",
 )
 
 data class ExercisePoint(
@@ -258,18 +260,19 @@ private val MONTH_NAMES = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"
  */
 fun computeStats(
     quarters: List<QuarterHistory>,
-    range: String = RANGE_10Y,
+    range: String = RANGE_ALL,
     today: String,
 ): StatsSummary {
     val cleanRange = when (range) {
-        RANGE_3M, RANGE_1Y, RANGE_3Y, RANGE_10Y -> range
-        else -> RANGE_10Y
+        RANGE_1M, RANGE_3M, RANGE_6M, RANGE_1Y, RANGE_ALL -> range
+        else -> RANGE_ALL
     }
     val cutoffDate = when (cleanRange) {
+        RANGE_1M -> subtractMonths(today, 1)
         RANGE_3M -> subtractMonths(today, 3)
+        RANGE_6M -> subtractMonths(today, 6)
         RANGE_1Y -> subtractMonths(today, 12)
-        RANGE_3Y -> subtractMonths(today, 36)
-        else -> subtractMonths(today, MAX_HISTORY_YEARS * 12)
+        else -> "0000-00-00"
     }
 
     val nonEmptyQuarters = quarters.count { it.entries.isNotEmpty() }
@@ -284,7 +287,10 @@ fun computeStats(
     val catSets = LinkedHashMap<String, Int>()
     val catEntryKeys = LinkedHashMap<String, MutableSet<String>>()
     val periodCounts = LinkedHashMap<String, Int>()
-    val useQuartersForFreq = cleanRange == RANGE_3Y || cleanRange == RANGE_10Y
+    val spanDays = if (allChronological.size >= 2) {
+        epochDay(allChronological.last().date) - epochDay(allChronological.first().date)
+    } else 0L
+    val useQuartersForFreq = cleanRange == RANGE_ALL && spanDays > 365L
 
     // Aggregate per (date, exerciseId) so overlapping exercises across multiple same-day workouts combine cleanly.
     val setsByDateAndExercise = LinkedHashMap<String, LinkedHashMap<String, MutableList<LoggedSet>>>()

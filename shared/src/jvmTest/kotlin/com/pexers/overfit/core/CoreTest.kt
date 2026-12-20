@@ -106,7 +106,7 @@ class CoreTest {
     @Test
     fun legacyCombinedDumbbellPressMigratesToStandaloneAngleExerciseIdsAndTracksIndependentPrs() {
         val legacyPlan = parsePlan(
-            """{"version":2,"workouts":[{"id":"w1","name":"Push","exercises":[{"id":"e1","exerciseId":"dumbbell-bench-press","variant":"incline","sets":3,"reps":10,"weightKg":25},{"id":"e2","exerciseId":"dumbbell-bench-press","sets":3,"reps":8,"weightKg":30}]}]}""",
+            """{"version":3,"workouts":[{"id":"w1","name":"Push","exercises":[{"id":"e1","exerciseId":"dumbbell-bench-press","variant":"incline","sets":[[25,10],[27.5,8]]},{"id":"e2","exerciseId":"dumbbell-bench-press","sets":[[30,8],[32.5,8]]}]}]}""",
         )
         assertEquals("incline-dumbbell-bench-press", legacyPlan.workouts[0].exercises[0].exerciseId)
         assertEquals("flat-dumbbell-bench-press", legacyPlan.workouts[0].exercises[1].exerciseId)
@@ -167,39 +167,32 @@ class CoreTest {
     }
 
     @Test
-    fun planV2SupportsReusableWorkoutsMultiDayScheduleAndV1Migration() {
+    fun planV3SupportsPerSetWeightsReusableWorkoutsAndMultiDaySchedule() {
         assertEquals(basePlan, parsePlan(basePlan.encode()))
         assertEquals(4, basePlan.workouts.size)
         assertEquals(listOf("wk_push_forearms"), basePlan.workoutIdsForDay("mon"))
         assertEquals(listOf("wk_triceps_core", "wk_grip_finisher"), basePlan.workoutIdsForDay("fri"))
         assertEquals(listOf("mon", "thu"), basePlan.daysForWorkout("wk_push_forearms"))
 
-        // Legacy v1 plan migrates cleanly to reusable workouts + weekly schedule.
-        val v1Json = """
-            {
-              "version": 1,
-              "updated": "2026-12-01T12:00:00.000Z",
-              "settings": { "unit": "lbs" },
-              "week": [
-                { "day": "mon", "name": "Push Day", "exercises": [{ "id": "e1", "exerciseId": "bench-press", "sets": 3, "reps": 8, "weightKg": 60 }] }
-              ]
-            }
-        """.trimIndent()
-        val migrated = parsePlan(v1Json)
-        assertEquals(UNIT_LBS, migrated.settings.unit)
-        assertEquals(1, migrated.workouts.size)
-        assertEquals("Push Day", migrated.workouts[0].name)
-        assertEquals(listOf("w_mon"), migrated.workoutIdsForDay("mon"))
+        // Per-set weights & reps are preserved and summarized cleanly.
+        val incline = basePlan.workout("wk_push_forearms")!!.exercises[1]
+        assertEquals(listOf(PlannedSet(20.0, 12), PlannedSet(22.5, 10), PlannedSet(25.0, 8)), incline.sets)
+        assertEquals("3×8–12", formatPlannedSetsSummary(incline.sets))
+        val uniform = basePlan.workout("wk_push_forearms")!!.exercises[2]
+        assertEquals("3×10", formatPlannedSetsSummary(uniform.sets))
 
+        // Older versions and future versions are rejected cleanly.
+        assertFailsWith<OverfitDataException> { parsePlan("""{"version":2,"workouts":[]}""") }
         val err = assertFailsWith<OverfitDataException> { parsePlan("""{"version":99,"workouts":[]}""") }
         assertTrue(err.message!!.contains("newer version"))
         assertFailsWith<OverfitDataException> { parsePlan("not json") }
 
-        // Body-weight (unweighted) exercises always normalize to 0 kg even if an imported plan carried a weight.
+        // Body-weight (unweighted) exercises always normalize every set to 0 kg even if an imported plan carried weights.
         val bwPlan = parsePlan(
-            """{"version":2,"workouts":[{"id":"w1","name":"BW","exercises":[{"id":"e1","exerciseId":"close-grip-push-up","sets":3,"reps":20,"weightKg":15}]}]}""",
+            """{"version":3,"workouts":[{"id":"w1","name":"BW","exercises":[{"id":"e1","exerciseId":"close-grip-push-up","sets":[[15,20],[20,18]]}]}]}""",
         )
-        assertEquals(0.0, bwPlan.workouts[0].exercises[0].weightKg, 0.0001)
+        assertTrue(bwPlan.workouts[0].exercises[0].sets.all { it.weightKg == 0.0 })
+        assertEquals(listOf(20, 18), bwPlan.workouts[0].exercises[0].sets.map { it.reps })
     }
 
     @Test
@@ -243,7 +236,13 @@ class CoreTest {
         val local = Plan(
             updated = 100L,
             settings = Settings(UNIT_LBS),
-            workouts = listOf(WorkoutTemplate("wk_local", "Core & Arms", listOf(PlannedExercise("loc1", "barbell-curl", 3, 12, 30.0)))),
+            workouts = listOf(
+                WorkoutTemplate(
+                    "wk_local",
+                    "Core & Arms",
+                    listOf(PlannedExercise("loc1", "barbell-curl", defaultPlannedSets(3, 12, 30.0))),
+                ),
+            ),
             schedule = emptySchedule() + ("sun" to listOf("wk_local")),
             quarterUpdated = mapOf("2026-Q3" to 500L),
         )
@@ -266,10 +265,19 @@ class CoreTest {
         val active = startWorkout(tricepsCore, day = "fri", date = "2026-12-18", startedAt = 1_000L)
         assertEquals(5, active.exercises.size)
         assertEquals(4, active.exercises[0].sets.size)
+        // Per-set ramping weights & reps from the workout template carry straight into active training!
+        assertEquals(listOf(75.0, 80.0, 85.0, 87.5), active.exercises[0].sets.map { it.weightKg })
+        assertEquals(listOf(10, 8, 8, 6), active.exercises[0].sets.map { it.reps })
         assertTrue(active.exercises[0].sets.none { it.extra })
         // Bodyweight exercises inside a workout always stay at 0 kg weight.
         val crunches = active.exercises.first { it.exerciseId == "decline-crunches" }
         assertTrue(crunches.sets.all { it.weightKg == 0.0 })
+
+        // Sets with 0 kg in a weighted planned exercise fall back to lastWeightsKg when starting a workout.
+        val push = basePlan.workout("wk_push_forearms")!!
+        val activePush = startWorkout(push, day = "mon", date = "2026-12-18", startedAt = 1_000L, lastWeightsKg = mapOf("hand-grip" to 45.0))
+        val handGrip = activePush.exercises.first { it.exerciseId == "hand-grip" }
+        assertTrue(handGrip.sets.all { it.weightKg == 45.0 })
 
         // Finishing with zero completed exercises is rejected.
         assertFailsWith<OverfitDataException> { finishWorkout(active, finishedAt = 61_000L) }
@@ -300,7 +308,7 @@ class CoreTest {
         assertEquals(5, log.exercises[0].sets.size)
         assertEquals(3, log.exercises[0].sets.count { !it.skipped })
         assertEquals(2, log.exercises[0].sets.count { it.skipped })
-        assertEquals(listOf(roundKg(250.0), 8, 1), log.exercises[0].sets[3].toCompactList())
+        assertEquals(listOf(roundKg(250.0), 6, 1), log.exercises[0].sets[3].toCompactList())
         assertEquals(2, log.exercises[0].sets[0].toCompactList().size)
 
         // Skipped sets round-trip through quarter JSON and are excluded from PRs, stats, and latest weights.
@@ -407,6 +415,49 @@ class CoreTest {
         val pushupSeries = stats.series["close-grip-push-up"]!!
         assertEquals(4, pushupSeries.size)
         assertTrue(pushupSeries.all { it.isRepsPr })
+    }
+
+    @Test
+    fun statRangesFilterSmoothlyFromOneMonthToAllHistory() {
+        assertEquals(listOf("1M", "3M", "6M", "1Y", "All"), STAT_RANGES.map { it.second })
+
+        fun logOn(date: String) = WorkoutLog(
+            date = date,
+            day = "mon",
+            workoutId = "wk",
+            name = "Push",
+            completedAt = 1000L,
+            durationSec = 1800,
+            exercises = listOf(LoggedExercise("bench-press", listOf(LoggedSet(80.0, 8)))),
+        )
+        val quarters = listOf(
+            QuarterHistory(quarter = "2024-Q1", updated = 1L, entries = mapOf("2024-02-10#wk" to logOn("2024-02-10"))),
+            QuarterHistory(quarter = "2026-Q1", updated = 2L, entries = mapOf("2026-03-10#wk" to logOn("2026-03-10"))),
+            QuarterHistory(quarter = "2026-Q3", updated = 3L, entries = mapOf("2026-08-15#wk" to logOn("2026-08-15"))),
+            QuarterHistory(
+                quarter = "2026-Q4",
+                updated = 4L,
+                entries = mapOf(
+                    "2026-10-20#wk" to logOn("2026-10-20"),
+                    "2026-12-10#wk" to logOn("2026-12-10"),
+                ),
+            ),
+        )
+
+        val today = "2026-12-20"
+        assertEquals(1, computeStats(quarters, RANGE_1M, today).totalWorkouts)
+        assertEquals(2, computeStats(quarters, RANGE_3M, today).totalWorkouts)
+        assertEquals(3, computeStats(quarters, RANGE_6M, today).totalWorkouts)
+        assertEquals(4, computeStats(quarters, RANGE_1Y, today).totalWorkouts)
+
+        val allStats = computeStats(quarters, RANGE_ALL, today)
+        assertEquals(5, allStats.totalWorkouts)
+        assertTrue(allStats.frequency.all { " Q" in it.label })
+
+        // "All" stays monthly when history spans a year or less.
+        val shortAll = computeStats(quarters.filter { it.quarter.startsWith("2026") }, RANGE_ALL, today)
+        assertEquals(4, shortAll.totalWorkouts)
+        assertTrue(shortAll.frequency.none { " Q" in it.label })
 
         // PR evaluation for Friday's Upper Triceps & Core detects BOTH weighted PR (bench-press 87.5kg)
         // AND bodyweight Reps PRs (decline-crunches 20 reps, side-hip-raise 32 reps).
