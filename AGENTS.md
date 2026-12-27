@@ -12,7 +12,7 @@ Overfit uses a standalone Exercise Image Engine (`exercises/`), Kotlin Multiplat
 
 - Keep all business logic in `shared/src/commonMain` (workouts, schedules, KG/lbs, `WEIGHT_BANDS`, quarterly history, `YYYY-MM-DD#<workoutId>` entries with tombstones, PR/stats, JSON backup, SemVer). Web imports it via `web/core/overfit.mjs` (`Web.kt`), and Android consumes `:shared` directly.
 - Keep `web/` as plain ES modules with no framework or bundler, and add any new offline file to `SHELL` in `web/sw.js`.
-- Android auto-updates (`AppUpdater.kt`) fetch GitHub Releases `/releases/latest`, compare SemVer via `isNewerVersion` (`0.0.0-dev` never nags), match SHA-256 against `SHA256SUMS.txt`, and install via `FileProvider`.
+- Android automatic updates (`update/` package: `AppUpdater.kt`, `UpdateManager.kt`, `UpdateUi.kt`) read GitHub Releases `/releases/latest` with `ETag` caching, compare SemVer with `isNewerVersion` (`0.0.0-dev` never prompts), make sure that the APK SHA-256 matches the release asset digest or `SHA256SUMS.txt`, and install through `PackageInstaller` sessions.
 - Declare Gradle dependencies in `gradle/libs.versions.toml` and use JDK 25 everywhere.
 
 ## Product and design

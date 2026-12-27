@@ -41,7 +41,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -96,7 +95,6 @@ import com.pexers.overfit.core.formatWeightNumber
 import com.pexers.overfit.core.searchExerciseGroups
 import com.pexers.overfit.core.toKg
 import com.pexers.overfit.core.weightPresetForKg
-import com.pexers.overfit.update.ReleaseUpdate
 import kotlin.math.abs
 
 fun plural(n: Int, word: String): String = "$n $word${if (n == 1) "" else "s"}"
@@ -1199,6 +1197,10 @@ fun SettingsScreen(
     unit: String,
     driveConnected: Boolean,
     appVersion: String,
+    showUpdateCheck: Boolean,
+    checkingUpdates: Boolean,
+    updateStatus: String?,
+    updateStatusError: Boolean,
     onDarkThemeChange: (Boolean) -> Unit,
     onUnitChange: (String) -> Unit,
     onExportBackup: () -> Unit,
@@ -1336,14 +1338,24 @@ fun SettingsScreen(
             onClick = onOpenDrive,
         )
 
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (showUpdateCheck) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        // App updates
-        SettingsActionRow(
-            title = "Check for updates",
-            subtitle = "Installed version $appVersion",
-            onClick = onCheckUpdates,
-        )
+            // App updates
+            SettingsActionRow(
+                title = if (checkingUpdates) "Checking for updates…" else "Check for updates",
+                subtitle = "Installed version $appVersion",
+                enabled = !checkingUpdates,
+                onClick = onCheckUpdates,
+            )
+            if (!updateStatus.isNullOrBlank()) {
+                Text(
+                    text = updateStatus,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (updateStatusError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
 
         Spacer(Modifier.height(20.dp))
     }
@@ -1353,12 +1365,13 @@ fun SettingsScreen(
 private fun SettingsActionRow(
     title: String,
     subtitle: String,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1506,53 +1519,6 @@ fun DriveSyncDialog(
             onDismiss = { confirmOverwrite = false },
         )
     }
-}
-
-@Composable
-fun UpdateDialog(
-    update: ReleaseUpdate,
-    downloading: Boolean,
-    progress: Float,
-    error: String?,
-    onInstall: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = { if (!downloading) onDismiss() },
-        title = { Text("Update available (${update.tag})") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = update.notes.ifBlank { "A newer version of Overfit is ready to download and install from GitHub Releases." },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (downloading) {
-                    Spacer(Modifier.height(4.dp))
-                    LinearProgressIndicator(
-                        progress = { progress.coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        text = "Downloading & verifying SHA-256… ${(progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (!error.isNullOrBlank()) {
-                    Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !downloading) { Text("Later") }
-        },
-        confirmButton = {
-            Button(onClick = onInstall, enabled = !downloading) {
-                Text("Download & install")
-            }
-        },
-    )
 }
 
 @Composable

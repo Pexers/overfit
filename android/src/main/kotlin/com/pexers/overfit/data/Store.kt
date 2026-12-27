@@ -12,6 +12,7 @@ import com.pexers.overfit.core.isValidQuarter
 import com.pexers.overfit.core.parseActiveWorkout
 import com.pexers.overfit.core.parsePlan
 import com.pexers.overfit.core.parseQuarterHistory
+import com.pexers.overfit.update.UpdateCache
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,7 +31,7 @@ fun normalizeTheme(raw: String?): String? = when (raw) {
 }
 
 /** Device-local storage: synced overfit.json plan, quarterly history files, active workout, and sync flags. */
-class Store(context: Context) {
+class Store(context: Context) : UpdateCache {
     private val planFile = AtomicFile(File(context.filesDir, PLAN_FILE))
     private val activeFile = AtomicFile(File(context.filesDir, "active_workout.json"))
     private val historyDir = File(context.filesDir, "history")
@@ -174,7 +175,19 @@ class Store(context: Context) {
         get() = prefs.getBoolean("driveNeedsAuth", false)
         set(value) = prefs.edit { putBoolean("driveNeedsAuth", value) }
 
-    var lastUpdateCheck: Long
+    override var lastUpdateCheck: Long
         get() = prefs.getLong("lastUpdateCheck", 0L)
         set(value) = prefs.edit { putLong("lastUpdateCheck", value) }
+
+    override var updateReleaseEtag: String?
+        get() = prefs.getString("updateReleaseEtag", null)
+        set(value) = prefs.edit {
+            if (value == null) remove("updateReleaseEtag") else putString("updateReleaseEtag", value)
+        }
+
+    override var cachedUpdateJson: String?
+        get() = prefs.getString("cachedUpdateJson", null)
+        set(value) = prefs.edit {
+            if (value == null) remove("cachedUpdateJson") else putString("cachedUpdateJson", value)
+        }
 }

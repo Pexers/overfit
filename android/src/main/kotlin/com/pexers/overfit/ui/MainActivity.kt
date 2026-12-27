@@ -13,7 +13,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +28,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,7 +37,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -49,7 +46,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -93,8 +90,8 @@ import com.pexers.overfit.core.toKg
 import com.pexers.overfit.data.Drive
 import com.pexers.overfit.data.THEME_DARK
 import com.pexers.overfit.data.THEME_LIGHT
-import com.pexers.overfit.update.AppUpdater
-import com.pexers.overfit.update.ReleaseUpdate
+import com.pexers.overfit.update.UpdateBanner
+import com.pexers.overfit.update.UpdateEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -186,7 +183,7 @@ private fun OverfitApp() {
     val app = context.app
     val store = app.store
     val sync = app.sync
-    val updater = app.updater
+    val updates = app.updates
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
 
@@ -196,6 +193,9 @@ private fun OverfitApp() {
     val darkTheme = LocalOverfitDarkTheme.current
     val syncing by sync.syncing.collectAsState()
     val storeVersion by store.version.collectAsState()
+    val updateState by updates.state.collectAsState()
+
+    UpdateEffect(updates)
 
     val todayIso = LocalDate.now().toString()
     val todayDay = todayDayId()
@@ -278,24 +278,6 @@ private fun OverfitApp() {
         }
         sync.schedulePush()
         editDraft = null
-    }
-
-    // Auto-updater state
-    var availableUpdate by remember { mutableStateOf<ReleaseUpdate?>(null) }
-    var updateDialogOpen by remember { mutableStateOf(false) }
-    var updateDownloading by remember { mutableStateOf(false) }
-    var updateProgress by remember { mutableFloatStateOf(0f) }
-    var updateError by remember { mutableStateOf<String?>(null) }
-    var pendingApkInstall by remember { mutableStateOf<File?>(null) }
-
-    LaunchedEffect(Unit) {
-        val now = System.currentTimeMillis()
-        if (now - store.lastUpdateCheck >= AppUpdater.AUTO_CHECK_INTERVAL_MS) {
-            store.lastUpdateCheck = now
-            runCatching { updater.checkForUpdate() }.getOrNull()?.let { release ->
-                availableUpdate = release
-            }
-        }
     }
 
     val driveAuthLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
@@ -414,23 +396,6 @@ private fun OverfitApp() {
         }
     }
 
-    val installPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        val apk = pendingApkInstall
-        if (apk != null && AppUpdater.canInstallPackages(context)) {
-            pendingApkInstall = null
-            context.startActivity(AppUpdater.installIntent(context, apk))
-        }
-    }
-
-    fun triggerApkInstall(apkFile: File) {
-        if (AppUpdater.canInstallPackages(context)) {
-            context.startActivity(AppUpdater.installIntent(context, apkFile))
-        } else {
-            pendingApkInstall = apkFile
-            installPermLauncher.launch(AppUpdater.unknownSourcesIntent(context))
-        }
-    }
-
     val selectedDateIso = dateForWeekdayInCurrentWeek(selectedDay)
     val selectedDateQuarter = quarterOfDate(selectedDateIso)
     val dayLogs = remember(quarters, selectedDateIso, selectedDateQuarter) {
@@ -505,7 +470,10 @@ private fun OverfitApp() {
     BackHandler(enabled = locked || editingWorkout || pickerWorkoutId != null || settingsOpen) {
         when {
             pickerWorkoutId != null -> pickerWorkoutId = null
-            settingsOpen -> settingsOpen = false
+            settingsOpen -> {
+                updates.clearManualMessage()
+                settingsOpen = false
+            }
             locked -> confirmDiscard = true
             editingWorkout && editDraft?.editingExerciseIndex != null -> {
                 editDraft = editDraft?.copy(editingExerciseIndex = null)
@@ -561,7 +529,12 @@ private fun OverfitApp() {
                                 },
                             )
                         }
-                        IconButton(onClick = { settingsOpen = true }) {
+                        IconButton(
+                            onClick = {
+                                updates.clearManualMessage()
+                                settingsOpen = true
+                            },
+                        ) {
                             Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
                         }
                     },
@@ -602,28 +575,14 @@ private fun OverfitApp() {
         },
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            val pendingUpdate = availableUpdate
+            val pendingUpdate = updateState.available
             if (pendingUpdate != null && !fullScreenOverlay) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = "Overfit ${pendingUpdate.tag} available",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        TextButton(onClick = { updateDialogOpen = true }) { Text("Update") }
-                    }
-                }
+                UpdateBanner(
+                    appName = stringResource(R.string.app_name),
+                    tag = pendingUpdate.tag,
+                    onUpdate = updates::openDialog,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
             }
 
             when {
@@ -697,6 +656,10 @@ private fun OverfitApp() {
                     unit = plan.settings.unit,
                     driveConnected = store.driveConnected,
                     appVersion = BuildConfig.VERSION_NAME,
+                    showUpdateCheck = !updates.isManagedByPlayStore,
+                    checkingUpdates = updateState.checking,
+                    updateStatus = updateState.manualMessage,
+                    updateStatusError = updateState.manualError,
                     onDarkThemeChange = { store.setTheme(if (it) THEME_DARK else THEME_LIGHT) },
                     onUnitChange = { u ->
                         store.editPlan { it.withUnit(u) }
@@ -712,20 +675,12 @@ private fun OverfitApp() {
                         driveOpen = true
                     },
                     onCheckUpdates = {
-                        scope.launch {
-                            runCatching { updater.checkForUpdate() }
-                                .onSuccess { release ->
-                                    if (release != null) {
-                                        availableUpdate = release
-                                        updateDialogOpen = true
-                                    } else {
-                                        snackbar.showSnackbar("Overfit is up to date (${BuildConfig.VERSION_NAME}).")
-                                    }
-                                }
-                                .onFailure { e -> snackbar.showSnackbar(e.message ?: "Could not check for updates.") }
-                        }
+                        updates.checkNow { settingsOpen = false }
                     },
-                    onBack = { settingsOpen = false },
+                    onBack = {
+                        updates.clearManualMessage()
+                        settingsOpen = false
+                    },
                 )
 
                 else -> HorizontalPager(
@@ -830,34 +785,6 @@ private fun OverfitApp() {
                 driveOpen = false
             },
             onDismiss = { driveOpen = false },
-        )
-    }
-
-    val upd = availableUpdate
-    if (updateDialogOpen && upd != null) {
-        UpdateDialog(
-            update = upd,
-            downloading = updateDownloading,
-            progress = updateProgress,
-            error = updateError,
-            onInstall = {
-                updateDownloading = true
-                updateProgress = 0f
-                updateError = null
-                scope.launch {
-                    runCatching {
-                        updater.downloadAndVerify(upd, File(context.cacheDir, "updates")) { frac -> updateProgress = frac }
-                    }.onSuccess { file ->
-                        updateDownloading = false
-                        updateDialogOpen = false
-                        triggerApkInstall(file)
-                    }.onFailure { e ->
-                        updateDownloading = false
-                        updateError = e.message ?: "Update download failed."
-                    }
-                }
-            },
-            onDismiss = { updateDialogOpen = false },
         )
     }
 
