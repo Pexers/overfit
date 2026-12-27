@@ -64,29 +64,12 @@ fun TrainTab(
     selectedDateIso: String,
     dayLogs: List<WorkoutLog>,
     dayPrsByEntryKey: Map<String, List<WorkoutPr>>,
-    activeWorkout: ActiveWorkout?,
     onSelectDay: (String) -> Unit,
     onStartWorkout: (WorkoutTemplate) -> Unit,
-    onUpdateActive: (ActiveWorkout) -> Unit,
-    onFinishWorkout: (ActiveWorkout) -> Unit,
-    onDiscardWorkout: () -> Unit,
     onInspectExercise: (Exercise) -> Unit,
     onOpenPlan: () -> Unit,
-    onOpenWeightPicker: (title: String, currentKg: Double, onSelect: (Double) -> Unit) -> Unit,
 ) {
     val unit = plan.settings.unit
-
-    if (activeWorkout != null) {
-        ActiveWorkoutView(
-            active = activeWorkout,
-            unit = unit,
-            onUpdateActive = onUpdateActive,
-            onFinish = onFinishWorkout,
-            onDiscard = onDiscardWorkout,
-            onOpenWeightPicker = onOpenWeightPicker,
-        )
-        return
-    }
 
     val scheduled = remember(plan, selectedDay) { plan.workoutsForDay(selectedDay) }
     val scheduledIds = remember(scheduled) { scheduled.map { it.id }.toSet() }
@@ -356,7 +339,7 @@ private fun TrainWorkoutCard(
 }
 
 @Composable
-private fun ActiveWorkoutView(
+fun ActiveWorkoutView(
     active: ActiveWorkout,
     unit: String,
     onUpdateActive: (ActiveWorkout) -> Unit,

@@ -25,6 +25,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerSnapDistance
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -162,6 +166,12 @@ private fun dateForWeekdayInCurrentWeek(dayId: String): String {
     return today.plusDays((targetIdx - todayIdx).toLong()).toString()
 }
 
+private enum class MainTab {
+    PLAN,
+    TRAIN,
+    STATS,
+}
+
 private data class WeightPickerRequest(
     val title: String,
     val currentKg: Double,
@@ -192,12 +202,11 @@ private fun OverfitApp() {
     val currentQuarter = quarterOfDate(todayIso)
 
     // 3 primary menus: Plan | Train (middle & default) | Statistics
-    var tab by rememberSaveable { mutableStateOf("train") }
+    val pagerState = rememberPagerState(
+        initialPage = MainTab.TRAIN.ordinal,
+        pageCount = { MainTab.entries.size },
+    )
     var selectedDay by rememberSaveable { mutableStateOf(activeWorkout?.day ?: todayDay) }
-
-    if (activeWorkout != null && tab != "train") {
-        tab = "train"
-    }
 
     var editDraft by remember { mutableStateOf<WorkoutEditDraft?>(null) }
     var pendingDiscardEditAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -445,7 +454,6 @@ private fun OverfitApp() {
         val lastWeights = latestWeightsByExercise(quarters.values.toList(), workout.exercises.mapTo(HashSet()) { it.exerciseId })
         val started = startWorkout(workout, day = selectedDay, date = selectedDateIso, lastWeightsKg = lastWeights)
         store.saveActiveWorkout(started)
-        tab = "train"
     }
 
     fun completeActiveSession(session: ActiveWorkout) {
@@ -470,10 +478,17 @@ private fun OverfitApp() {
         }
     }
 
-    val locked = activeWorkout != null
+    val active = activeWorkout
+    val locked = active != null
     val editingWorkout = !locked && editDraft != null
     val fullScreenOverlay = locked || editingWorkout || pickerWorkoutId != null || settingsOpen
     val syncErr = remember(storeVersion, syncing) { store.syncError }
+
+    LaunchedEffect(locked) {
+        if (locked && pagerState.currentPage != MainTab.TRAIN.ordinal) {
+            pagerState.requestScrollToPage(MainTab.TRAIN.ordinal)
+        }
+    }
 
     // Keep the screen awake strictly while actively training (not during editing) to save battery.
     DisposableEffect(locked) {
@@ -555,22 +570,30 @@ private fun OverfitApp() {
         },
         bottomBar = {
             if (!fullScreenOverlay) {
+                val activeTab = MainTab.entries[pagerState.targetPage.coerceIn(0, MainTab.entries.lastIndex)]
+                fun selectTab(dest: MainTab) {
+                    if (activeTab != dest) {
+                        requestEndEdit {
+                            scope.launch { pagerState.animateScrollToPage(dest.ordinal) }
+                        }
+                    }
+                }
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     NavigationBarItem(
-                        selected = tab == "plan",
-                        onClick = { if (tab != "plan") requestEndEdit { tab = "plan" } },
+                        selected = activeTab == MainTab.PLAN,
+                        onClick = { selectTab(MainTab.PLAN) },
                         icon = { Icon(painterResource(R.drawable.ic_plan), contentDescription = null) },
                         label = { Text("Plan") },
                     )
                     NavigationBarItem(
-                        selected = tab == "train",
-                        onClick = { if (tab != "train") requestEndEdit { tab = "train" } },
+                        selected = activeTab == MainTab.TRAIN,
+                        onClick = { selectTab(MainTab.TRAIN) },
                         icon = { Icon(painterResource(R.drawable.ic_dumbbell), contentDescription = null) },
                         label = { Text("Train") },
                     )
                     NavigationBarItem(
-                        selected = tab == "stats",
-                        onClick = { if (tab != "stats") requestEndEdit { tab = "stats" } },
+                        selected = activeTab == MainTab.STATS,
+                        onClick = { selectTab(MainTab.STATS) },
                         icon = { Icon(painterResource(R.drawable.ic_chart), contentDescription = null) },
                         label = { Text("Statistics") },
                     )
@@ -658,7 +681,18 @@ private fun OverfitApp() {
                     )
                 }
 
-                settingsOpen && !locked -> SettingsScreen(
+                active != null -> ActiveWorkoutView(
+                    active = active,
+                    unit = plan.settings.unit,
+                    onUpdateActive = { store.saveActiveWorkout(it) },
+                    onFinish = { session -> completeActiveSession(session) },
+                    onDiscard = { confirmDiscard = true },
+                    onOpenWeightPicker = { title, currentKg, onSelect ->
+                        weightPickerReq = WeightPickerRequest(title, currentKg, onSelect)
+                    },
+                )
+
+                settingsOpen -> SettingsScreen(
                     darkTheme = darkTheme,
                     unit = plan.settings.unit,
                     driveConnected = store.driveConnected,
@@ -694,48 +728,59 @@ private fun OverfitApp() {
                     onBack = { settingsOpen = false },
                 )
 
-                tab == "plan" && !locked -> PlanTab(
-                    plan = plan,
-                    onStartCreateWorkout = { startCreateWorkoutDraft() },
-                    onStartEditWorkout = { wk -> startEditWorkoutDraft(wk) },
-                    onDuplicateWorkout = { wk ->
-                        store.editPlan { it.duplicateWorkout(wk.id) }
-                        sync.schedulePush()
-                        scope.launch { snackbar.showSnackbar("Duplicated \"${wk.name}\".") }
-                    },
-                    onShareWorkout = { wk -> shareWorkoutsJson(wk) },
-                    onShareAllWorkouts = { shareWorkoutsJson(null) },
-                )
+                else -> HorizontalPager(
+                    state = pagerState,
+                    key = { page -> MainTab.entries[page].name },
+                    beyondViewportPageCount = 1,
+                    flingBehavior = PagerDefaults.flingBehavior(
+                        state = pagerState,
+                        pagerSnapDistance = PagerSnapDistance.atMost(1),
+                        snapPositionalThreshold = 0.25f,
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) { page ->
+                    when (MainTab.entries[page]) {
+                        MainTab.PLAN -> PlanTab(
+                            plan = plan,
+                            onStartCreateWorkout = { startCreateWorkoutDraft() },
+                            onStartEditWorkout = { wk -> startEditWorkoutDraft(wk) },
+                            onDuplicateWorkout = { wk ->
+                                store.editPlan { it.duplicateWorkout(wk.id) }
+                                sync.schedulePush()
+                                scope.launch { snackbar.showSnackbar("Duplicated \"${wk.name}\".") }
+                            },
+                            onShareWorkout = { wk -> shareWorkoutsJson(wk) },
+                            onShareAllWorkouts = { shareWorkoutsJson(null) },
+                        )
 
-                tab == "stats" && !locked -> StatsTab(
-                    quarters = quarters,
-                    unit = plan.settings.unit,
-                    todayIso = todayIso,
-                    onDeleteLog = { log -> pendingDeleteLog = log },
-                )
+                        MainTab.TRAIN -> TrainTab(
+                            plan = plan,
+                            selectedDay = selectedDay,
+                            todayDayId = todayDay,
+                            selectedDateIso = selectedDateIso,
+                            dayLogs = dayLogs,
+                            dayPrsByEntryKey = dayPrsByEntryKey,
+                            onSelectDay = { selectedDay = it },
+                            onStartWorkout = { wk ->
+                                val alreadyDone = dayLogs.any { it.workoutId == wk.id }
+                                if (alreadyDone) pendingRedoWorkout = wk else launchWorkout(wk)
+                            },
+                            onInspectExercise = { ex -> inspecting = ex },
+                            onOpenPlan = {
+                                scope.launch { pagerState.animateScrollToPage(MainTab.PLAN.ordinal) }
+                            },
+                        )
 
-                else -> TrainTab(
-                    plan = plan,
-                    selectedDay = selectedDay,
-                    todayDayId = todayDay,
-                    selectedDateIso = selectedDateIso,
-                    dayLogs = dayLogs,
-                    dayPrsByEntryKey = dayPrsByEntryKey,
-                    activeWorkout = activeWorkout,
-                    onSelectDay = { selectedDay = it },
-                    onStartWorkout = { wk ->
-                        val alreadyDone = dayLogs.any { it.workoutId == wk.id }
-                        if (alreadyDone) pendingRedoWorkout = wk else launchWorkout(wk)
-                    },
-                    onUpdateActive = { store.saveActiveWorkout(it) },
-                    onFinishWorkout = { session -> completeActiveSession(session) },
-                    onDiscardWorkout = { confirmDiscard = true },
-                    onInspectExercise = { ex -> inspecting = ex },
-                    onOpenPlan = { tab = "plan" },
-                    onOpenWeightPicker = { title, currentKg, onSelect ->
-                        weightPickerReq = WeightPickerRequest(title, currentKg, onSelect)
-                    },
-                )
+                        MainTab.STATS -> StatsTab(
+                            quarters = quarters,
+                            unit = plan.settings.unit,
+                            todayIso = todayIso,
+                            onDeleteLog = { log -> pendingDeleteLog = log },
+                        )
+                    }
+                }
             }
         }
     }
